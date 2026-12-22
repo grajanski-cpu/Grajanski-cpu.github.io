@@ -59,6 +59,12 @@ td{padding:6px 2px;border-bottom:1px solid var(--border)}td:last-child{text-alig
 .modal .box p{font-size:1.05rem;margin:8px 0 18px}
 .modal .box button{border:0;background:var(--accent);color:#fff;border-radius:8px;padding:8px 18px;cursor:pointer;font-size:.95rem}
 .modal .box .no{background:var(--card);color:var(--text);border:1px solid var(--border);margin-left:8px}
+#rickModal{position:fixed;inset:0;background:#000;display:none;z-index:200}
+#rickModal.show{display:block}
+#rickModal iframe{width:100%;height:100%;border:0}
+#rickClose,#rickLink{position:absolute;z-index:1;border:0;border-radius:8px;padding:8px 14px;font-size:.95rem;cursor:pointer;text-decoration:none}
+#rickClose{top:12px;right:12px;background:#fff;color:#000}
+#rickLink{bottom:16px;left:50%;transform:translateX(-50%);background:#ff0000;color:#fff}
 
 </style>
 </head>
@@ -196,6 +202,18 @@ td{padding:6px 2px;border-bottom:1px solid var(--border)}td:last-child{text-alig
 <div id="hungerBtns"><button type="button" id="hungerYes">Tak</button><button type="button" class="no" id="hungerNo">Nie</button></div>
 <button type="button" id="hungerOk" style="display:none">Już idę 💼</button>
 </div></div>
+<div class="modal" id="richModal"><div class="box">
+<div style="font-size:2.5rem" id="richIcon">🤑</div>
+<p id="richText">Jesteś bogaty/ta! Stawiasz flaszkę twórcy kalkulatora?</p>
+<div id="richBtns"><button type="button" id="richYes">Tak 🍾</button><button type="button" class="no" id="richNo">Nie</button></div>
+<button type="button" id="richOk" style="display:none">Na zdrowie 🍻</button>
+</div></div>
+
+<div id="rickModal">
+<button type="button" id="rickClose">✖ Zamknij</button>
+<iframe id="rickFrame" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+<a id="rickLink" href="https://www.youtube.com/watch?v=Aq5WXmQQooo" target="_blank">▶ Nie gra? Otwórz na YouTube</a>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -521,6 +539,7 @@ function calculate() {
   $('result').innerHTML = html;
   $('netVal').textContent = zl(net);
   if (gross > 0 && net < 3000) showHunger();
+  else if (net > 5000) showRich();
 }
 
 $('calcBtn').addEventListener('click', calculate);
@@ -550,6 +569,40 @@ $('hungerNo').addEventListener('click', () => {
 $('hungerOk').addEventListener('click', hideHunger);
 hunger.addEventListener('click', e => { if (e.target === hunger) hideHunger(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideHunger(); });
+// ===== Alert "Jesteś bogaty/ta" + Rick Roll =====
+const rich = $('richModal'), rick = $('rickModal');
+function showRich() {
+  $('richIcon').textContent = '🤑';
+  $('richText').textContent = 'Jesteś bogaty/ta! Stawiasz flaszkę twórcy kalkulatora?';
+  $('richBtns').style.display = '';
+  $('richOk').style.display = 'none';
+  rich.classList.add('show');
+}
+const hideRich = () => rich.classList.remove('show');
+
+$('richYes').addEventListener('click', () => {
+  $('richIcon').textContent = '🍻';
+  $('richText').textContent = 'Dzięki! Twórca kalkulatora czeka na flaszkę.';
+  $('richBtns').style.display = 'none';
+  $('richOk').style.display = '';
+});
+$('richOk').addEventListener('click', hideRich);
+
+$('richNo').addEventListener('click', () => {
+  hideRich();
+  $('rickFrame').src = 'https://www.youtube.com/embed/Aq5WXmQQooo?autoplay=1&mute=0&controls=0&rel=0';
+  rick.classList.add('show');
+  try { rick.requestFullscreen(); } catch (e) {}
+});
+
+function closeRick() {
+  $('rickFrame').src = '';                 // zatrzymuje film i dźwięk
+  rick.classList.remove('show');
+  if (document.fullscreenElement) document.exitFullscreen();
+}
+$('rickClose').addEventListener('click', closeRick);
+rich.addEventListener('click', e => { if (e.target === rich) hideRich(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { hideRich(); closeRick(); } });
 
 </script>
 </body>
