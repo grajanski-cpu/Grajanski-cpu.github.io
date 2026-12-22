@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalkulator wynagrodzenia 2025</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1f2328;--muted:#6b7280;--border:#e5e7eb;--accent:#4f46e5;--input:#fff;
+--day:#fef3c7;--night:#c7d2fe;--hol:#fee2e2;--off:#f3f4f6;--red:#dc2626;--warnbg:#fef3c7;--warn:#92400e}
+[data-theme=dark]{--bg:#0f1115;--card:#181b21;--text:#e6e6e6;--muted:#9aa0a6;--border:#2a2f37;--accent:#818cf8;--input:#11141a;
+--day:#4a3d12;--night:#2e3570;--hol:#4a1f1f;--off:#1c1f25;--red:#f87171;--warnbg:#3a2e0f;--warn:#fcd34d}
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:16px}
+.wrap{max-width:1050px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+h1{font-size:1.4rem;margin:0}
+#themeBtn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;padding:6px 12px;font-size:1.1rem;cursor:pointer}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+.result{position:sticky;top:16px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+input[type=number],input[type=time],input[type=month],select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--input);color:var(--text);font-size:.95rem}
+input[readonly]{opacity:.65}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px}.chk label{margin:0;color:var(--text)}
+details{border-top:1px solid var(--border);margin-top:10px}
+summary{cursor:pointer;padding:12px 0;font-weight:600}
+details[open]{padding-bottom:12px}
+.hint{font-size:.75rem;color:var(--muted);margin-top:4px}
+.info{font-size:.85rem;color:var(--accent);margin-top:8px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns button,.wd label{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:.85rem;margin:0}
+.btns .main,.wd label:has(input:checked){background:var(--accent);color:#fff;border-color:var(--accent)}
+.wd{display:flex;flex-wrap:wrap;gap:6px}.wd input{display:none}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;user-select:none}
+.cal .hd{text-align:center;font-size:.72rem;color:var(--muted)}
+.cal .d{border:1px solid var(--border);border-radius:6px;min-height:46px;padding:3px;font-size:.78rem;cursor:pointer}
+.cal .off{background:var(--off);color:var(--muted)}.cal .hol{background:var(--hol)}
+.cal .day{background:var(--day)}.cal .night{background:var(--night)}
+.cal .sel{outline:2px solid var(--accent)}
+.cal .other{opacity:.35;border-style:dashed;cursor:default}
+.cal small{display:block;font-size:.65rem;margin-top:2px}
+#calcBtn{width:100%;margin-top:16px;padding:12px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+.net{text-align:center;padding:6px 0 16px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.net span{color:var(--muted);font-size:.85rem}.net b{display:block;font-size:2rem;color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+td{padding:6px 2px;border-bottom:1px solid var(--border)}td:last-child{text-align:right;white-space:nowrap}
+.sec td{font-weight:600;color:var(--muted);padding-top:14px;font-size:.78rem;text-transform:uppercase}
+.minus td:last-child{color:var(--red)}.sum td{font-weight:700}
+#warn{display:none;background:var(--warnbg);color:var(--warn);padding:8px 12px;border-radius:8px;margin-top:12px;font-size:.85rem}
+.note{font-size:.72rem;color:var(--muted);margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>💰 Kalkulator wynagrodzenia</h1><button id="themeBtn" type="button" title="Tryb ciemny">🌙</button></header>
+<div class="grid">
+<div class="card">
+<label>Rodzaj stawki</label>
+<select id="rateType"><option value="monthly">Miesięczna brutto</option><option value="hourly">Godzinowa brutto</option></select>
+<label id="rateLabel">Wynagrodzenie miesięczne brutto (zł)</label>
+<input type="number" id="rate" value="6000" min="0" step="0.01">
+<div class="chk"><input type="checkbox" id="under26"><label for="under26">Mam poniżej 26 lat</label></div>
+<div class="chk"><input type="checkbox" id="pit2" checked><label for="pit2">Złożony PIT-2</label></div>
+<div class="chk"><input type="checkbox" id="commute"><label for="commute">Dojeżdżam z innej miejscowości</label></div>
+
+<details open><summary>🕒 Czas pracy</summary>
+<label>Sposób podania czasu pracy</label>
+<select id="timeMode">
+<option value="calendar">📅 Kalendarz (grafik)</option>
+<option value="hours">Liczba godzin dziennie</option>
+<option value="schedule">Godziny od – do</option>
+</select>
+<label>Miesiąc</label><input type="month" id="calMonth">
+<label>Dni pracy w tygodniu</label>
+<div class="wd" id="weekdays">
+<label><input type="checkbox" value="1" checked>Pn</label><label><input type="checkbox" value="2" checked>Wt</label>
+<label><input type="checkbox" value="3" checked>Śr</label><label><input type="checkbox" value="4" checked>Cz</label>
+<label><input type="checkbox" value="5" checked>Pt</label><label><input type="checkbox" value="6">Sb</label>
+<label><input type="checkbox" value="0">Nd</label>
+</div>
+<div class="btns">
+<button type="button" data-wd="1,2,3,4,5">Pn–Pt</button><button type="button" data-wd="1,2,3,4,5,6">Pn–Sb</button>
+<button type="button" data-wd="1,2,3,4">Pn–Cz</button><button type="button" data-wd="">Wyczyść</button>
+</div>
+<div class="info" id="wdInfo"></div>
+<label>Dni pracy w miesiącu</label><input type="number" id="workDays" value="21" min="0" max="31">
+<div class="chk"><input type="checkbox" id="autoDays" checked><label for="autoDays">Licz automatycznie (bez świąt)</label></div>
+
+<div id="hoursBox" style="display:none">
+<label>Płatnych godzin dziennie</label><input type="number" id="hpd" value="8" min="0" max="24" step="0.25">
+<div class="btns">
+<button type="button" data-h="8">8 h</button><button type="button" data-h="6">6 h</button>
+<button type="button" data-h="4">4 h</button><button type="button" data-h="12">12 h</button>
+</div>
+</div>
+
+<div id="scheduleBox" style="display:none">
+<div class="row"><div><label>Początek</label><input type="time" id="startTime" value="07:00"></div>
+<div><label>Koniec</label><input type="time" id="endTime" value="15:00"></div></div>
+<label>Niepłatna przerwa (min)</label><input type="number" id="unpaidBreak" value="0" min="0" step="5">
+<div class="hint">15-minutowa przerwa przy pracy od 6 h jest płatna (art. 134 KP), więc jej nie wpisuj.</div>
+<div class="info" id="scheduleInfo"></div>
+</div>
+<div id="calendarBox">
+<div class="cal" id="cal"></div>
+<div class="info" id="calSelInfo"></div>
+<div class="btns">
+<button type="button" data-p="06:00-14:00">☀️ 6–14</button><button type="button" data-p="14:00-22:00">🌆 14–22</button>
+<button type="button" data-p="22:00-06:00">🌙 22–6</button><button type="button" data-p="07:00-19:00">12 h dzień</button>
+<button type="button" data-p="19:00-07:00">12 h noc</button>
+</div>
+<div class="row"><div><label>Od godziny</label><input type="time" id="calStart" value="06:00"></div>
+<div><label>Do godziny</label><input type="time" id="calEnd" value="14:00"></div></div>
+<label>Niepłatna przerwa (min)</label><input type="number" id="calBreak" value="0" min="0" step="5">
+<div class="chk"><input type="checkbox" id="calSkip" checked><label for="calSkip">Pomiń święta</label></div>
+<div class="btns">
+<button type="button" class="main" id="calApply">✔ Zastosuj</button>
+<button type="button" id="calClear">Wyczyść zaznaczone</button><button type="button" id="calReset">Wyczyść miesiąc</button>
+</div>
+<div class="hint">Kliknij pierwszy i ostatni dzień zakresu. Zaznacz cały grafik, także dni urlopu i L4.</div>
+<div class="info" id="calInfo"></div>
+</div>
+<label>Pora nocna u pracodawcy</label>
+<select id="nightWindow"><option value="21">21:00 – 5:00</option><option value="22" selected>22:00 – 6:00</option><option value="23">23:00 – 7:00</option></select>
+</details>
+
+<details><summary>🌙 Dodatek nocny</summary>
+<div class="row"><div><label>Godziny nocne w miesiącu</label><input type="number" id="nightHours" value="0" min="0" step="0.5"></div>
+<div><label>Dodatek (%)</label><input type="number" id="nightPct" value="20" min="20"></div></div>
+<div class="hint">Minimum 20% stawki z płacy minimalnej (art. 151⁸ KP). W kalendarzu i trybie od – do liczy się samo.</div>
+</details>
+
+<details><summary>🏖️ Dni wolne</summary>
+<div class="row"><div><label>Urlop wypoczynkowy (dni)</label><input type="number" id="paidLeave" value="0" min="0"></div>
+<div><label>Urlop bezpłatny (dni)</label><input type="number" id="unpaidLeave" value="0" min="0"></div></div>
+<div class="row shiftSplit"><div><label>w tym na nockach 🌙</label><input type="number" id="paidLeaveN" value="0" min="0"></div>
+<div><label>w tym na nockach 🌙</label><input type="number" id="unpaidLeaveN" value="0" min="0"></div></div>
+<label>Siła wyższa (art. 148¹ KP, płatne 50%)</label>
+<div class="row"><input type="number" id="fmValue" value="0" min="0" step="0.5">
+<select id="fmUnit"><option value="days">dni</option><option value="hours">godziny</option></select></div>
+<div class="shiftSplit"><label>w tym na nockach 🌙 (dni)</label><input type="number" id="fmN" value="0" min="0" step="0.5"></div>
+<div class="hint shiftSplit">Pozostałe dni nieobecności liczą się jako dniówki ☀️.</div>
+</details>
+
+<details><summary>🤒 Zwolnienie lekarskie (L4)</summary>
+<div class="row"><div><label>Dni L4 (kalendarzowe)</label><input type="number" id="sickCal" value="0" min="0" max="31"></div>
+<div><label>w tym dni pracy z grafiku</label><input type="number" id="sickWork" value="0" min="0" max="31"></div></div>
+<div class="shiftSplit"><label>z tego na nockach 🌙</label><input type="number" id="sickWorkN" value="0" min="0" max="31"></div>
+<label>Wysokość chorobowego</label>
+<select id="sickPct"><option value="0.8">80% (zwykła choroba)</option><option value="1">100% (ciąża, wypadek w drodze do pracy)</option></select>
+</details>
+
+<button id="calcBtn" type="button">Wylicz</button>
+<div id="warn"></div>
+</div>
+
+<div class="card result">
+<div class="net"><span>Do wypłaty netto</span><b id="netVal">— zł</b></div>
+<table id="result"><tr><td>Uzupełnij dane i kliknij <b>Wylicz</b></td></tr></table>
+<div class="note">Uproszczenia: ZUS 13,71%, zdrowotna 9%, PIT 12%, płaca minimalna 4 666 zł. Podstawa L4 to bieżąca pensja minus ZUS. Ulga do 26 lat obejmuje przychód do 85 528 zł rocznie.</div>
+</div>
+</div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const n = id => Math.max(0, parseFloat($(id).value) || 0);
+const zl = v => v.toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' zł';
+const toMin = t => { const p = (t || '0:0').split(':').map(Number); return p[0] * 60 + p[1]; };
+const overlap = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
+const pad = x => String(x).padStart(2, '0');
+
+// ===== Tryb ciemny =====
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+  try { localStorage.setItem('theme', t); } catch (e) {}
+}
+let savedTheme = null;
+try { savedTheme = localStorage.getItem('theme'); } catch (e) {}
+setTheme(savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+// ===== Stawka i szybkie godziny =====
+$('rateType').addEventListener('change', () => {
+  const hourly = $('rateType').value === 'hourly';
+  $('rateLabel').textContent = hourly ? 'Stawka godzinowa brutto (zł/h)' : 'Wynagrodzenie miesięczne brutto (zł)';
+  const v = n('rate');
+  if (hourly && v > 500) $('rate').value = 35;
+  if (!hourly && v < 500) $('rate').value = 6000;
+});
+document.querySelectorAll('button[data-h]').forEach(b => b.addEventListener('click', () => { $('hpd').value = b.dataset.h; sync(); }));
+
+// ===== Święta =====
+function easter(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, mo - 1, da);
+}
+function holidays(y) {
+  const e = easter(y);
+  const md = add => { const x = new Date(e); x.setDate(x.getDate() + add); return (x.getMonth() + 1) + '-' + x.getDate(); };
+  const list = ['1-1','1-6','5-1','5-3','8-15','11-1','11-11','12-25','12-26', md(1), md(60)];
+  if (y >= 2025) list.push('12-24');
+  return list;
+}
+const isHoliday = (y, m, d) => holidays(y).includes(m + '-' + d);
+const isWeekend = (y, m, d) => { const w = new Date(y, m - 1, d).getDay(); return w === 0 || w === 6; };
+function monthNormDays(y, m) {   // ustawowy wymiar: pn–pt bez świąt
+  let c = 0; const last = new Date(y, m, 0).getDate();
+  for (let d = 1; d <= last; d++) if (!isWeekend(y, m, d) && !isHoliday(y, m, d)) c++;
+  return c;
+}
+
+// ===== Dni tygodnia =====
+const workWeekdays = () => [...document.querySelectorAll('#weekdays input:checked')].map(i => +i.value);
+const isWorkWeekday = (y, m, d) => workWeekdays().includes(new Date(y, m - 1, d).getDay());
+function countWorkDays(y, m) {
+  let c = 0; const last = new Date(y, m, 0).getDate();
+  for (let d = 1; d <= last; d++) if (isWorkWeekday(y, m, d) && !isHoliday(y, m, d)) c++;
+  return c;
+}
+document.querySelectorAll('button[data-wd]').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.wd ? b.dataset.wd.split(',').map(Number) : [];
+  document.querySelectorAll('#weekdays input').forEach(i => { i.checked = v.includes(+i.value); });
+  renderCal(); sync();
+}));
+document.querySelectorAll('#weekdays input').forEach(i => i.addEventListener('change', () => { renderCal(); sync(); }));
+
+// ===== Jedna zmiana: minuty płatne i nocne =====
+function shiftCalc(st, en, brk) {
+  const s = toMin(st); let e = toMin(en);
+  if (e <= s) e += 1440;
+  const total = e - s, paid = total - Math.min(brk, total);
+  const ns = parseInt($('nightWindow').value) * 60;
+  let night = 0;
+  [-1440, 0, 1440].forEach(o => { night += overlap(s, e, ns + o, ns + o + 480); });
+  return { total, paid, night: Math.min(night, paid) };
+}
+const isNightShift = r => r.night > 0 && r.night * 2 >= r.paid;   // nocka = min. połowa w porze nocnej
+// ===== Kalendarz =====
+const sched = {};                 // 'RRRR-MM-DD' -> { s, e, b }
+let selA = null, selB = null;
+const calYM = () => ($('calMonth').value || '').split('-').map(Number);
+const key = (y, m, d) => y + '-' + pad(m) + '-' + pad(d);
+
+function selRange() {
+  if (selA === null) return [];
+  const b = selB === null ? selA : selB, r = [];
+  for (let d = Math.min(selA, b); d <= Math.max(selA, b); d++) r.push(d);
+  return r;
+}
+
+function renderCal() {
+  const [y, m] = calYM(); if (!y) return;
+  const last = new Date(y, m, 0).getDate();
+  const first = (new Date(y, m - 1, 1).getDay() + 6) % 7;   // 0 = poniedziałek
+  const prevLast = new Date(y, m - 1, 0).getDate();
+  const range = selRange();
+  let h = ['Pn','Wt','Śr','Cz','Pt','So','Nd'].map(x => '<div class="hd">' + x + '</div>').join('');
+
+  // dni z poprzedniego miesiąca
+  for (let i = first; i > 0; i--) h += '<div class="d other"><b>' + (prevLast - i + 1) + '</b></div>';
+
+  for (let d = 1; d <= last; d++) {
+    const s = sched[key(y, m, d)];
+    let cls = 'd', txt = '';
+    if (isHoliday(y, m, d)) cls += ' hol'; else if (!isWorkWeekday(y, m, d)) cls += ' off';
+    if (s) {
+      cls += isNightShift(shiftCalc(s.s, s.e, s.b)) ? ' night' : ' day';
+      txt = '<small>' + s.s + '–' + s.e + '</small>';
+    }
+    if (range.includes(d)) cls += ' sel';
+    h += '<div class="' + cls + '" data-d="' + d + '"><b>' + d + '</b>' + txt + '</div>';
+  }
+
+  // dni z następnego miesiąca (dopełnienie ostatniego tygodnia)
+  const tail = (7 - (first + last) % 7) % 7;
+  for (let i = 1; i <= tail; i++) h += '<div class="d other"><b>' + i + '</b></div>';
+
+  $('cal').innerHTML = h;
+  $('calSelInfo').textContent = selA === null ? '👆 Kliknij pierwszy dzień zakresu'
+    : selB === null ? 'Dzień ' + selA + ' zaznaczony. Kliknij ostatni dzień albo od razu „Zastosuj”.'
+    : 'Zaznaczono dni ' + range[0] + '–' + range[range.length - 1] + '. Ustaw godziny i kliknij „Zastosuj”.';
+}
+
+$('cal').addEventListener('click', e => {
+  const c = e.target.closest('.d[data-d]'); if (!c) return;
+  const d = +c.dataset.d;
+  if (selA === null || selB !== null) { selA = d; selB = null; } else { selB = d; }
+  renderCal();
+});
+
+document.querySelectorAll('button[data-p]').forEach(b => b.addEventListener('click', () => {
+  const p = b.dataset.p.split('-'); $('calStart').value = p[0]; $('calEnd').value = p[1];
+}));
+
+$('calApply').addEventListener('click', () => {
+  const [y, m] = calYM(), days = selRange();
+  if (!days.length) { alert('Najpierw zaznacz dni w kalendarzu.'); return; }
+  const skip = $('calSkip').checked;
+  days.forEach(d => {
+    // przy zakresie pomijamy dni wolne z tygodnia i (opcjonalnie) święta; pojedynczy dzień zawsze
+    if (days.length > 1 && (!isWorkWeekday(y, m, d) || (skip && isHoliday(y, m, d)))) return;
+    sched[key(y, m, d)] = { s: $('calStart').value, e: $('calEnd').value, b: n('calBreak') };
+  });
+  selA = selB = null; renderCal(); sync();
+});
+$('calClear').addEventListener('click', () => {
+  const [y, m] = calYM();
+  selRange().forEach(d => { delete sched[key(y, m, d)]; });
+  selA = selB = null; renderCal(); sync();
+});
+$('calReset').addEventListener('click', () => {
+  const [y, m] = calYM(), pre = y + '-' + pad(m) + '-';
+  Object.keys(sched).forEach(k => { if (k.startsWith(pre)) delete sched[k]; });
+  selA = selB = null; renderCal(); sync();
+});
+$('calMonth').addEventListener('change', () => { selA = selB = null; renderCal(); });
+$('nightWindow').addEventListener('change', renderCal);
+
+const now = new Date();
+$('calMonth').value = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+renderCal();
+// ===== Przeliczanie godzin zależnie od trybu =====
+function sync() {
+  const mode = $('timeMode').value, cal = mode === 'calendar';
+  $('hoursBox').style.display = mode === 'hours' ? '' : 'none';
+  $('scheduleBox').style.display = mode === 'schedule' ? '' : 'none';
+  $('calendarBox').style.display = cal ? '' : 'none';
+  document.querySelectorAll('.shiftSplit').forEach(el => { el.style.display = cal ? '' : 'none'; });
+  $('autoDays').parentElement.style.display = cal ? 'none' : 'flex';
+  const auto = !cal && $('autoDays').checked;
+  $('workDays').readOnly = cal || auto;
+  $('nightHours').readOnly = mode !== 'hours';
+  $('wdInfo').textContent = 'Pracujesz ' + workWeekdays().length + ' dni w tygodniu';
+
+  const [y, m] = calYM();
+  if (auto && y) $('workDays').value = countWorkDays(y, m);
+  if (mode === 'hours') return;
+
+  const fmDaysMode = $('fmUnit').value === 'days';
+  const absent = n('paidLeave') + n('unpaidLeave') + n('sickWork') + (fmDaysMode ? n('fmValue') : 0);
+
+  // --- Tryb "od - do": te same godziny każdego dnia ---
+  if (mode === 'schedule') {
+    const r = shiftCalc($('startTime').value, $('endTime').value, n('unpaidBreak'));
+    const days = Math.max(0, n('workDays') - absent);
+    $('hpd').value = +(r.paid / 60).toFixed(2);
+    $('nightHours').value = +(r.night / 60 * days).toFixed(2);
+    $('scheduleInfo').innerHTML = 'Płatne: <b>' + (r.paid / 60).toFixed(2) + ' h</b> · nocne: <b>' +
+      (r.night / 60).toFixed(2) + ' h</b> dziennie · nocne w miesiącu: <b>' + (r.night / 60 * days).toFixed(2) + ' h</b>';
+    return;
+  }
+
+  // --- Tryb kalendarza: osobno dniówki (D) i nocki (N) ---
+  const pre = y + '-' + pad(m) + '-';
+  const D = { cnt: 0, paid: 0, night: 0 }, N = { cnt: 0, paid: 0, night: 0 };
+  Object.keys(sched).forEach(k => {
+    if (!k.startsWith(pre)) return;
+    const s = sched[k], r = shiftCalc(s.s, s.e, s.b), g = isNightShift(r) ? N : D;
+    g.cnt++; g.paid += r.paid; g.night += r.night;
+  });
+  const days = D.cnt + N.cnt;
+
+  // nieobecności na nockach (reszta liczy się jako dniówki)
+  const absN = Math.min(absent, n('paidLeaveN') + n('unpaidLeaveN') + n('sickWorkN') + (fmDaysMode ? n('fmN') : 0));
+  const absD = absent - absN;
+  const avg = (g, k) => g.cnt ? g[k] / g.cnt : 0;
+  const nightLeft = Math.max(0, D.night - absD * avg(D, 'night')) + Math.max(0, N.night - absN * avg(N, 'night'));
+
+  $('workDays').value = days;
+  $('hpd').value = days ? +((D.paid + N.paid) / 60 / days).toFixed(4) : 0;
+  $('nightHours').value = +(nightLeft / 60).toFixed(2);
+
+  const norm = y ? monthNormDays(y, m) : 0;
+  let info = '☀️ Dniówki: <b>' + D.cnt + '</b> · 🌙 Nocki: <b>' + N.cnt + '</b><br>' +
+    'Płatne godziny wg grafiku: <b>' + ((D.paid + N.paid) / 60).toFixed(2) + ' h</b> · nocne po nieobecnościach: <b>' +
+    (nightLeft / 60).toFixed(2) + ' h</b><br>Wymiar czasu pracy: ' + norm + ' dni (' + norm * 8 + ' h)';
+  if (absN > N.cnt) info += '<br>⚠️ Więcej nieobecności na nockach niż nocek w grafiku.';
+  if (absD > D.cnt) info += '<br>⚠️ Więcej nieobecności na dniówkach niż dniówek w grafiku.';
+  $('calInfo').innerHTML = info;
+}
+
+// Wymiar godzin do stawki dodatku nocnego (ustawowy: pn–pt bez świąt × 8 h)
+function nightNormHours() {
+  const [y, m] = calYM();
+  return y ? monthNormDays(y, m) * 8 : n('workDays') * 8;
+}
+
+document.querySelectorAll('input, select').forEach(el => {
+  el.addEventListener('input', sync);
+  el.addEventListener('change', sync);
+});
+sync();
+// ===== Obliczenie wypłaty =====
+function calculate() {
+  sync();
+  const hourly = $('rateType').value === 'hourly';
+  const rate = n('rate'), workDays = n('workDays'), hpd = n('hpd');
+  const paid = n('paidLeave'), unpaid = n('unpaidLeave');
+  const sickCal = n('sickCal'), sickWork = n('sickWork'), pct = parseFloat($('sickPct').value);
+  const under26 = $('under26').checked, pit2 = $('pit2').checked;
+  const kup = $('commute').checked ? 300 : 250;
+  const fmDaysMode = $('fmUnit').value === 'days';
+  const fmHours = fmDaysMode ? n('fmValue') * hpd : n('fmValue');
+  const fmLimit = fmDaysMode ? 2 * hpd : 16 * hpd / 8;
+
+  const w = [];
+  if ($('timeMode').value === 'calendar' && workDays === 0) w.push('Kalendarz jest pusty. Zaznacz dni i kliknij „Zastosuj”.');
+  if (paid + unpaid + sickWork > workDays) w.push('Suma urlopów i dni L4 przekracza liczbę dni pracy.');
+  if (sickWork > sickCal) w.push('Dni pracy na L4 nie mogą być większe niż dni kalendarzowe L4.');
+  if (fmHours > fmLimit) w.push('Przekroczono roczny limit siły wyższej (2 dni lub 16 h).');
+  $('warn').style.display = w.length ? 'block' : 'none';
+  $('warn').innerHTML = w.join('<br>');
+
+  const normHours = workDays * hpd;
+  const fullMonth = hourly ? rate * normHours : rate;
+  const rows = [];
+  let wage;
+
+  if (!hourly) {
+    const sickDed = Math.min(rate, rate / 30 * sickCal);
+    const unpaidDed = normHours > 0 ? rate / normHours * unpaid * hpd : 0;
+    const fmDed = normHours > 0 ? rate / normHours * fmHours * 0.5 : 0;
+    wage = Math.max(0, rate - sickDed - unpaidDed - fmDed);
+    rows.push(['Pensja zasadnicza', rate]);
+    if (sickDed > 0) rows.push(['Potrącenie za L4 (' + sickCal + ' dni × 1/30)', -sickDed]);
+    if (unpaidDed > 0) rows.push(['Potrącenie za urlop bezpłatny', -unpaidDed]);
+    if (fmDed > 0) rows.push(['Siła wyższa: ' + (+fmHours.toFixed(2)) + ' h (płatne 50%)', -fmDed]);
+  } else {
+    const workedDays = Math.max(0, workDays - paid - unpaid - sickWork);
+    const workHours = Math.max(0, workedDays * hpd - fmHours);
+    const workPay = workHours * rate, leavePay = paid * hpd * rate, fmPay = fmHours * rate * 0.5;
+    wage = workPay + leavePay + fmPay;
+    rows.push(['Praca: ' + (+workHours.toFixed(2)) + ' h × ' + zl(rate), workPay]);
+    if (leavePay > 0) rows.push(['Urlop wypoczynkowy: ' + paid + ' dni', leavePay]);
+    if (fmPay > 0) rows.push(['Siła wyższa: ' + (+fmHours.toFixed(2)) + ' h × 50%', fmPay]);
+  }
+
+  // Dodatek nocny: % stawki z płacy minimalnej (4666 zł / wymiar godzin w miesiącu)
+  const nightHours = n('nightHours'), nh = nightNormHours();
+  const nightRate = nh > 0 ? 4666 / nh * Math.max(20, n('nightPct')) / 100 : 0;
+  const nightPay = nightHours * nightRate;
+  if (nightPay > 0) rows.push(['Dodatek nocny: ' + nightHours + ' h × ' + zl(nightRate), nightPay]);
+  wage += nightPay;
+
+  // Wynagrodzenie chorobowe (bez składek ZUS)
+  const sickPay = fullMonth * (1 - 0.1371) / 30 * pct * sickCal;
+  if (sickPay > 0) rows.push(['Wynagrodzenie chorobowe ' + (pct * 100) + '%', sickPay]);
+
+  const gross = wage + sickPay;
+  const em = wage * 0.0976, rent = wage * 0.015, chor = wage * 0.0245, zus = em + rent + chor;
+  const health = (gross - zus) * 0.09;
+  let pit = 0, base = 0;
+  if (!under26) {
+    base = Math.max(0, Math.round(gross - zus - kup));
+    pit = Math.max(0, Math.round(base * 0.12 - (pit2 ? 300 : 0)));
+  }
+  const net = gross - zus - health - pit;
+
+  const tr = (l, v, c) => '<tr' + (c ? ' class="' + c + '"' : '') + '><td>' + l + '</td><td>' + zl(v) + '</td></tr>';
+  let html = '<tr class="sec"><td colspan="2">Przychód</td></tr>';
+  rows.forEach(r => { html += tr(r[0], r[1], r[1] < 0 ? 'minus' : ''); });
+  html += tr('Razem brutto', gross, 'sum') + '<tr class="sec"><td colspan="2">Potrącenia</td></tr>';
+  html += tr('Emerytalna 9,76%', -em, 'minus') + tr('Rentowa 1,5%', -rent, 'minus') + tr('Chorobowa 2,45%', -chor, 'minus');
+  html += tr('Zdrowotna 9%', -health, 'minus');
+  html += tr(under26 ? 'PIT (zwolnienie do 26 lat)' : 'Zaliczka PIT (podstawa ' + base + ' zł)', -pit, 'minus');
+  html += tr('Netto do wypłaty', net, 'sum');
+  $('result').innerHTML = html;
+  $('netVal').textContent = zl(net);
+}
+
+$('calcBtn').addEventListener('click', calculate);
+document.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+</script>
+</body>
+</html>
