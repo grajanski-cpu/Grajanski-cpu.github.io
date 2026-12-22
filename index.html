@@ -543,7 +543,6 @@ function showHunger() {
 const hideHunger = () => hunger.classList.remove('show');
 $('hungerYes').addEventListener('click', hideHunger);
 $('hungerNo').addEventListener('click', () => {
-  $('hungerIcon').textContent = '💪';
   $('hungerText').textContent = 'To zapierdalaj do roboty!';
   $('hungerBtns').style.display = 'none';
   $('hungerOk').style.display = '';
