@@ -190,6 +190,44 @@ Jeśli grafik da się odczytać bez niejasności, zwróć wyłącznie CSV w blok
     Analiza wymaga skonfigurowanego endpointu serwerowego.
   </div>
 </details>
+<details>
+  <summary>📷 Odczyt grafiku ze zrzutu</summary>
+
+  <div class="row">
+    <div><label for="scanFrom">Cały grafik — od</label><input type="date" id="scanFrom"></div>
+    <div><label for="scanTo">Cały grafik — do</label><input type="date" id="scanTo"></div>
+  </div>
+
+  <div class="row">
+    <div><label for="scanNightFrom">Zakres nocek — od</label><input type="date" id="scanNightFrom"></div>
+    <div><label for="scanNightTo">Zakres nocek — do</label><input type="date" id="scanNightTo"></div>
+  </div>
+
+  <div class="row">
+    <div><label for="scanDayFrom">Zakres dniówek — od</label><input type="date" id="scanDayFrom"></div>
+    <div><label for="scanDayTo">Zakres dniówek — do</label><input type="date" id="scanDayTo"></div>
+  </div>
+
+  <div class="hint">Zakresy dniówek i nocek są opcjonalne. Daty końcowe są wliczane.</div>
+
+  <label for="localImage">Zrzut ekranu</label>
+  <input type="file" id="localImage" accept="image/*">
+  <button type="button" id="readLocalImage">Odczytaj tekst lokalnie</button>
+  <div class="hint" id="ocrStatus"></div>
+
+  <label for="ocrText">Tekst rozpoznany ze zdjęcia — sprawdź go</label>
+  <textarea id="ocrText" rows="7" readonly></textarea>
+
+  <label for="promptPreview">Prompt do skopiowania i użycia wraz ze zdjęciem w narzędziu AI</label>
+  <textarea id="promptPreview" rows="9" readonly></textarea>
+  <button type="button" id="copyPrompt">Kopiuj prompt</button>
+
+  <label for="csvPaste">Wklej otrzymany CSV</label>
+  <textarea id="csvPaste" rows="5" placeholder="date,start,end,break&#10;2026-12-14,18:30,05:00,30"></textarea>
+  <button type="button" id="importPastedCsv">Wczytaj CSV do kalendarza</button>
+  <div class="hint" id="csvStatus"></div>
+</details>
+
 <div class="cal" id="cal"></div>
 <div class="info" id="calSelInfo"></div>
 <div class="btns">
@@ -277,6 +315,7 @@ Jeśli grafik da się odczytać bez niejasności, zwróć wyłącznie CSV w blok
 <iframe id="rickFrame" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
 <a id="rickLink" href="https://www.youtube.com/watch?v=Aq5WXmQQooo" target="_blank">▶ Nie gra? Otwórz na YouTube</a>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -753,54 +792,6 @@ $('amazonCsv').addEventListener('change', async event => {
 
   event.target.value = '';
 });
-$('analyzeSchedule').addEventListener('click', async () => {
-  const image = $('aiImage').files[0];
-  const from = $('aiFrom').value;
-  const to = $('aiTo').value;
-  const status = $('aiStatus');
-  const nightFrom = $('aiNightFrom').value;
-  const nightTo = $('aiNightTo').value;
-  const dayFrom = $('aiDayFrom').value;
-  const dayTo = $('aiDayTo').value;
-
-
-  if (!image) {
-    status.textContent = 'Najpierw wybierz zrzut ekranu.';
-    return;
-  }
-  if (!from || !to || from > to) {
-    status.textContent = 'Wpisz poprawny zakres dat.';
-    return;
-  }
-
-const nightRange = nightFrom && nightTo
-  ? 'Zakres nocek: od ' + nightFrom + ' do ' + nightTo + '.'
-  : 'Nie podano zakresu nocek. Nie zakładaj, które dni są nockami — odczytaj to ze zrzutu.';
-
-const dayRange = dayFrom && dayTo
-  ? 'Zakres dniówek: od ' + dayFrom + ' do ' + dayTo + '.'
-  : 'Nie podano zakresu dniówek. Nie zakładaj, które dni są dniówkami — odczytaj to ze zrzutu.';
-
-const prompt = $('aiPrompt').value
-  + '\n\nZAKRES DAT DO UWZGLĘDNIENIA: od ' + from + ' do ' + to + '.'
-  + '\n' + nightRange
-  + '\n' + dayRange
-  + '\nDaty końcowe zakresów są wliczone. Wpisane przeze mnie zakresy traktuj jako wskazówkę rodzaju zmiany. Odczytaj godziny ze zrzutu. Jeśli zakresy nocek i dniówek nakładają się albo są sprzeczne z widocznymi oznaczeniami grafiku, zadaj pytanie zamiast tworzyć CSV.'
-  + '\nDla nocnej zmiany wpisz datę jej rozpoczęcia; godzinę zakończenia po północy zapisz przy tej samej zmianie.'
-  + '\nZwróć CSV z nagłówkiem date,start,end,break. Jeśli nie da się pewnie odczytać danych, zadaj pytania zamiast tworzyć CSV.';
-
-
-  const form = new FormData();
-  form.append('image', image);
-  form.append('prompt', prompt);
-
-  status.textContent = 'Analizuję obraz…';
-
-  try {
-    const response = await fetch('/api/analyze-schedule', {
-      method: 'POST',
-      body: form
-    });
 
     if (!response.ok) {
       throw new Error('Serwer zwrócił błąd HTTP ' + response.status);
@@ -877,6 +868,142 @@ const prompt = $('aiPrompt').value
     status.textContent =
       'Nie udało się połączyć z /api/analyze-schedule. Endpoint serwerowy nie jest jeszcze skonfigurowany albo wystąpił błąd.';
   }
+});
+// Odczyt OCR w przeglądarce
+$('readLocalImage').addEventListener('click', async () => {
+  const file = $('localImage').files[0];
+  const status = $('ocrStatus');
+
+  if (!file) {
+    status.textContent = 'Najpierw wybierz zdjęcie.';
+    return;
+  }
+  if (!window.Tesseract) {
+    status.textContent = 'Nie udało się pobrać biblioteki OCR. Sprawdź internet i odśwież stronę.';
+    return;
+  }
+
+  status.textContent = 'Odczytuję tekst…';
+  $('ocrText').value = '';
+
+  try {
+    const result = await Tesseract.recognize(file, 'pol+eng', {
+      logger: m => {
+        if (m.status) {
+          status.textContent = m.status +
+            (m.progress ? ' — ' + Math.round(m.progress * 100) + '%' : '');
+        }
+      }
+    });
+    $('ocrText').value = result.data.text || '';
+    status.textContent = 'Gotowe. Sprawdź tekst — OCR może pomylić cyfry, daty lub godziny.';
+  } catch (err) {
+    console.error(err);
+    status.textContent = 'Nie udało się odczytać zdjęcia.';
+  }
+});
+
+// Budowanie promptu z zakresami do ręcznego skopiowania
+function makePrompt() {
+  const from = $('scanFrom').value || '[RRRR-MM-DD]';
+  const to = $('scanTo').value || '[RRRR-MM-DD]';
+  const nf = $('scanNightFrom').value;
+  const nt = $('scanNightTo').value;
+  const df = $('scanDayFrom').value;
+  const dt = $('scanDayTo').value;
+
+  const nightText = nf && nt
+    ? 'Zakres nocek: od ' + nf + ' do ' + nt + ' włącznie.'
+    : 'Nie podano zakresu nocek — ustal rodzaj zmiany ze zrzutu, a jeśli to niejasne, zapytaj.';
+  const dayText = df && dt
+    ? 'Zakres dniówek: od ' + df + ' do ' + dt + ' włącznie.'
+    : 'Nie podano zakresu dniówek — ustal rodzaj zmiany ze zrzutu, a jeśli to niejasne, zapytaj.';
+
+  return `Przeanalizuj załączony zrzut ekranu grafiku.
+
+Uwzględnij wyłącznie daty od ${from} do ${to}, włącznie.
+${nightText}
+${dayText}
+
+Odczytaj legendę, kolory, symbole, dni tygodnia i godziny. Nie wymyślaj godzin ani niepłatnych przerw. Jeśli brakuje godzin lub przerwy albo obraz jest nieczytelny, zadaj pytania zamiast tworzyć CSV.
+Wpisane zakresy dniówek i nocek traktuj jako wskazówkę. Jeśli są sprzeczne ze zrzutem lub nakładają się, zapytaj mnie.
+Dla nocki wpisz datę jej rozpoczęcia; zakończenie po północy należy do tej samej zmiany.
+Nie usuwaj pojedynczych zmian.
+Po wyjaśnieniu niejasności zwróć wyłącznie CSV w bloku oznaczonym csv, z nagłówkami dokładnie: date,start,end,break. Użyj przecinków, dat RRRR-MM-DD, godzin HH:MM i przerwy niepłatnej w minutach. Każdą zmianę zapisz osobno i posortuj według daty rozpoczęcia.`;
+}
+
+function refreshPrompt() {
+  $('promptPreview').value = makePrompt();
+}
+
+['scanFrom','scanTo','scanNightFrom','scanNightTo','scanDayFrom','scanDayTo']
+  .forEach(id => $(id).addEventListener('input', refreshPrompt));
+
+refreshPrompt();
+
+$('copyPrompt').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(makePrompt());
+    $('ocrStatus').textContent = 'Prompt skopiowany. Dołącz zrzut ekranu w wybranym narzędziu AI.';
+  } catch (err) {
+    $('promptPreview').focus();
+    $('promptPreview').select();
+    $('ocrStatus').textContent = 'Zaznaczyłem prompt — skopiuj go ręcznie skrótem Ctrl+C.';
+  }
+});
+
+// Wczytanie CSV wklejonego do pola bezpośrednio do kalendarza
+$('importPastedCsv').addEventListener('click', () => {
+  const text = $('csvPaste').value.trim().replace(/^```csv\s*/i, '').replace(/```$/i, '').trim();
+  const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const status = $('csvStatus');
+
+  if (lines.length < 2 || !/^date\s*,\s*start\s*,\s*end\s*,\s*break$/i.test(lines[0])) {
+    status.textContent = 'CSV musi mieć nagłówek: date,start,end,break oraz co najmniej jeden wiersz zmiany.';
+    return;
+  }
+
+  const from = $('scanFrom').value;
+  const to = $('scanTo').value;
+  let imported = 0;
+  const errors = [];
+  let firstDate = null;
+
+  for (let i = 1; i < lines.length; i++) {
+    const [date, start, end, breakText] = lines[i].split(',').map(x => x.trim());
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') ||
+        !/^\d{2}:\d{2}$/.test(start || '') ||
+        !/^\d{2}:\d{2}$/.test(end || '') ||
+        !/^\d+$/.test(breakText || '')) {
+      errors.push(i + 1);
+      continue;
+    }
+
+    if ((from && date < from) || (to && date > to)) {
+      errors.push(i + 1);
+      continue;
+    }
+
+    const [y, m, d] = date.split('-').map(Number);
+    sched[key(y, m, d)] = { s: start, e: end, b: Number(breakText) };
+    if (!firstDate) firstDate = { y, m };
+    imported++;
+  }
+
+  if (!imported) {
+    status.textContent = 'Nie wczytano zmian. Sprawdź CSV i zakres dat.';
+    return;
+  }
+
+  // Kalendarz wyświetla jeden miesiąc naraz.
+  $('calMonth').value = firstDate.y + '-' + String(firstDate.m).padStart(2, '0');
+  renderCal();
+  sync();
+
+  status.textContent = 'Wczytano zmian: ' + imported +
+    (errors.length ? '. Pominięto błędne lub poza zakresem wiersze: ' + errors.join(', ') : '') +
+    '. Sprawdź grafik przed wyliczeniem wypłaty.';
 });
 
 </script>
