@@ -666,26 +666,47 @@ $('detectSchedule').addEventListener('click',()=>{
     if(sampled&&solid/sampled>.25)solidBlueDays.push(day);
   }
 
-  let skippedCount=0;
-  if($('dropLastNightDate').checked&&firstType==='night'){
-    const sorted=[...new Set(solidBlueDays)].sort((a,b)=>a-b);
-    let run=[];
-    const flushRun=()=>{
-      if(run.length>=2){
-        const start=run[0],end=run[run.length-1];
-        if(start<=cutoff&&end<=cutoff+1){
-          const i=detected.indexOf(end);
-          if(i!==-1){detected.splice(i,1);skippedCount++;}
-        }
-      }
-      run=[];
-    };
-    sorted.forEach(day=>{
-      if(run.length&&day!==run[run.length-1]+1)flushRun();
-      run.push(day);
-    });
-    flushRun();
+let skippedCount = 0;
+
+if ($('dropLastNightDate').checked && firstType === 'night') {
+  const detectedSet = new Set(detected);
+  const solidDays = [...new Set(solidBlueDays)].sort((a, b) => a - b);
+  let run = [];
+
+  function discardEndOfDarkBlueRun() {
+    // Pomijamy ostatnią datę ciągłej serii ciemnoniebieskich dni.
+    // Jasnoniebieskie, kreskowane dni nie trafiają do solidBlueDays.
+    if (run.length >= 2) {
+      const lastDay = run[run.length - 1];
+      if (detectedSet.delete(lastDay)) skippedCount++;
+    }
+    run = [];
   }
+
+  solidDays.forEach(day => {
+    if (run.length && day !== run[run.length - 1] + 1) {
+      discardEndOfDarkBlueRun();
+    }
+    run.push(day);
+  });
+  discardEndOfDarkBlueRun();
+
+  // Dodatkowo pomiń wykryte święto, jeśli poprzedni dzień był
+  // ciemnoniebieski — może to być odbicie po nocce.
+  [...detectedSet].forEach(day => {
+    if (
+      isHoliday(year, month, day) &&
+      solidDays.includes(day - 1) &&
+      detectedSet.delete(day)
+    ) {
+      skippedCount++;
+    }
+  });
+
+  detected.length = 0;
+  detected.push(...[...detectedSet].sort((a, b) => a - b));
+}
+
 
   const prefix=monthValue+'-';
   Object.keys(schedule).forEach(k=>{if(k.startsWith(prefix))delete schedule[k];});
