@@ -134,16 +134,44 @@ textarea{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px
 <details>
   <summary>📷 Wczytaj grafik ze zrzutu ekranu</summary>
 
-  <div class="row">
-    <div>
-      <label for="aiFrom">Zakres od</label>
-      <input type="date" id="aiFrom">
-    </div>
-    <div>
-      <label for="aiTo">Zakres do</label>
-      <input type="date" id="aiTo">
-    </div>
+<div class="row">
+  <div>
+    <label for="aiFrom">Cały grafik — od</label>
+    <input type="date" id="aiFrom">
   </div>
+  <div>
+    <label for="aiTo">Cały grafik — do</label>
+    <input type="date" id="aiTo">
+  </div>
+</div>
+
+<div class="row">
+  <div>
+    <label for="aiNightFrom">Zakres nocek — od</label>
+    <input type="date" id="aiNightFrom">
+  </div>
+  <div>
+    <label for="aiNightTo">Zakres nocek — do</label>
+    <input type="date" id="aiNightTo">
+  </div>
+</div>
+
+<div class="row">
+  <div>
+    <label for="aiDayFrom">Zakres dniówek — od</label>
+    <input type="date" id="aiDayFrom">
+  </div>
+  <div>
+    <label for="aiDayTo">Zakres dniówek — do</label>
+    <input type="date" id="aiDayTo">
+  </div>
+</div>
+
+<div class="hint">
+  Zakresy dniówek i nocek są opcjonalne. Daty końcowe są wliczane.
+  Nie ustawiaj zakresów tak, żeby się nakładały.
+</div>
+
 
   <label for="aiImage">Zrzut ekranu grafiku</label>
   <input type="file" id="aiImage" accept="image/*">
@@ -730,6 +758,11 @@ $('analyzeSchedule').addEventListener('click', async () => {
   const from = $('aiFrom').value;
   const to = $('aiTo').value;
   const status = $('aiStatus');
+  const nightFrom = $('aiNightFrom').value;
+  const nightTo = $('aiNightTo').value;
+  const dayFrom = $('aiDayFrom').value;
+  const dayTo = $('aiDayTo').value;
+
 
   if (!image) {
     status.textContent = 'Najpierw wybierz zrzut ekranu.';
@@ -740,9 +773,22 @@ $('analyzeSchedule').addEventListener('click', async () => {
     return;
   }
 
-  const prompt = $('aiPrompt').value
-    + '\n\nZAKRES DAT DO UWZGLĘDNIENIA: od ' + from + ' do ' + to + '.'
-    + '\nZwróć CSV z nagłówkiem date,start,end,break. Jeśli nie da się pewnie odczytać danych, zwróć pytania zamiast CSV.';
+const nightRange = nightFrom && nightTo
+  ? 'Zakres nocek: od ' + nightFrom + ' do ' + nightTo + '.'
+  : 'Nie podano zakresu nocek. Nie zakładaj, które dni są nockami — odczytaj to ze zrzutu.';
+
+const dayRange = dayFrom && dayTo
+  ? 'Zakres dniówek: od ' + dayFrom + ' do ' + dayTo + '.'
+  : 'Nie podano zakresu dniówek. Nie zakładaj, które dni są dniówkami — odczytaj to ze zrzutu.';
+
+const prompt = $('aiPrompt').value
+  + '\n\nZAKRES DAT DO UWZGLĘDNIENIA: od ' + from + ' do ' + to + '.'
+  + '\n' + nightRange
+  + '\n' + dayRange
+  + '\nDaty końcowe zakresów są wliczone. Wpisane przeze mnie zakresy traktuj jako wskazówkę rodzaju zmiany. Odczytaj godziny ze zrzutu. Jeśli zakresy nocek i dniówek nakładają się albo są sprzeczne z widocznymi oznaczeniami grafiku, zadaj pytanie zamiast tworzyć CSV.'
+  + '\nDla nocnej zmiany wpisz datę jej rozpoczęcia; godzinę zakończenia po północy zapisz przy tej samej zmianie.'
+  + '\nZwróć CSV z nagłówkiem date,start,end,break. Jeśli nie da się pewnie odczytać danych, zadaj pytania zamiast tworzyć CSV.';
+
 
   const form = new FormData();
   form.append('image', image);
