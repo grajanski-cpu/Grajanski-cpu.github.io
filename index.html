@@ -6,33 +6,33 @@
 <title>Kalkulator wypłaty</title>
 <style>
 :root{
-  --bg:#f3f4f6;--card:#fff;--text:#20242b;--muted:#667085;
-  --border:#d9dde5;--field:#fff;--accent:#4f46e5;
-  --day:#fff0b3;--night:#cbd4ff;--off:#f1f2f4;--holiday:#ffe0e0;
+  --bg:#f4f6f8;--card:#fff;--text:#20242b;--muted:#667085;
+  --border:#d9dee7;--field:#fff;--accent:#4f46e5;
+  --day:#fff0b3;--night:#d8ddff;--holiday:#ffe0e0;--off:#f1f3f5;
 }
 :root[data-theme="dark"]{
   --bg:#111318;--card:#1b1e25;--text:#eceef2;--muted:#a0a7b4;
   --border:#343943;--field:#15181e;--accent:#818cf8;
-  --day:#594912;--night:#303a77;--off:#22252c;--holiday:#552b2b;
+  --day:#594912;--night:#303a77;--holiday:#552b2b;--off:#22252c;
 }
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
 .wrap{max-width:1050px;margin:auto}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-h1{font-size:1.4rem;margin:0}
-h2{font-size:1.1rem;margin:0 0 14px}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.08rem;margin:0 0 14px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
 .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
 @media(max-width:850px){.grid{grid-template-columns:1fr}}
 label{display:block;color:var(--muted);font-size:.88rem;margin:10px 0 4px}
-input[type=number],input[type=date],input[type=month],input[type=time],select,textarea{
+input[type=number],input[type=date],input[type=time],select,textarea{
   width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;
   background:var(--field);color:var(--text);font:inherit
 }
+input[readonly]{opacity:.75}
 textarea{resize:vertical}
-input[readonly]{opacity:.7}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.check{display:flex;align-items:center;gap:8px;margin:8px 0}
+.check{display:flex;align-items:center;gap:8px;margin:9px 0}
 .check label{margin:0;color:var(--text)}
 fieldset{border:1px solid var(--border);border-radius:9px;margin:14px 0 0;padding:8px 12px 12px}
 legend{padding:0 5px;font-weight:650}
@@ -40,69 +40,52 @@ details{border-top:1px solid var(--border);margin-top:12px}
 summary{padding:12px 0;cursor:pointer;font-weight:650}
 .hint{font-size:.78rem;color:var(--muted);margin-top:5px;line-height:1.4}
 button{font:inherit;cursor:pointer}
-.smallBtn,.presetBtn,#themeBtn,#settingsBtn{
-  padding:7px 10px;border:1px solid var(--border);border-radius:8px;
-  background:var(--card);color:var(--text)
-}
-.headerBtns{display:flex;gap:8px}
-#calcBtn,.primary{
+button.primary,#calculateButton{
   border:0;border-radius:8px;background:var(--accent);color:#fff;
-  padding:11px 14px;font-weight:650
+  padding:10px 13px;font-weight:650
 }
-#calcBtn{width:100%;margin-top:16px}
+button.secondary,#themeBtn{
+  border:1px solid var(--border);border-radius:8px;
+  background:var(--card);color:var(--text);padding:8px 11px
+}
+#calculateButton{width:100%;margin-top:16px}
 .buttonRow{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
 .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
 .calendar .weekday{text-align:center;color:var(--muted);font-size:.75rem}
 .calendar .cell{min-height:46px;padding:4px;border:1px solid var(--border);border-radius:6px;background:var(--card);cursor:pointer}
 .calendar .cell.day{background:var(--day)}
 .calendar .cell.night{background:var(--night)}
-.calendar .cell.off{background:var(--off);color:var(--muted)}
 .calendar .cell.holiday{background:var(--holiday)}
+.calendar .cell.off{background:var(--off);color:var(--muted)}
 .calendar .cell.selected{outline:2px solid var(--accent)}
 .calendar .cell.other{opacity:.4;cursor:default}
 .calendar small{display:block;font-size:.65rem}
-.resultValue{padding:12px 0;border-bottom:1px solid var(--border);text-align:center}
+.resultValue{text-align:center;padding:10px 0 14px;border-bottom:1px solid var(--border)}
 .resultValue span{display:block;color:var(--muted);font-size:.85rem}
-.resultValue strong{font-size:2rem;color:var(--accent)}
+.resultValue strong{display:block;font-size:2rem;color:var(--accent)}
 table{width:100%;border-collapse:collapse;font-size:.9rem}
 td{padding:7px 2px;border-bottom:1px solid var(--border)}
 td:last-child{text-align:right;white-space:nowrap}
 .warn{display:none;background:#fff0c2;color:#795500;padding:9px;border-radius:8px;margin-top:10px}
+#imageCanvas{display:block;width:100%;height:auto;margin-top:10px;border:1px solid var(--border);border-radius:8px;touch-action:none}
 .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0009;z-index:100;padding:16px}
 .modal.show{display:flex}
 .modalBox{max-width:380px;width:100%;padding:22px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);text-align:center}
 #rickModal{position:fixed;inset:0;background:#000;display:none;z-index:200}
 #rickModal.show{display:block}
 #rickModal iframe{width:100%;height:100%;border:0}
-#imageCanvas{
-  display:block;
-  width:100%;
-  height:auto;
-  margin-top:10px;
-  border:1px solid var(--border);
-  border-radius:8px;
-  touch-action:none;
-}
-.calendar .cell.holiday{
-  outline:2px solid #d97706;
-  outline-offset:-2px;
-}
-
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <h1>💰 Kalkulator wypłaty</h1>
-  <div class="headerBtns">
-    <button id="themeBtn" type="button" title="Zmień motyw">🌙</button>
-    <button id="settingsBtn" type="button" title="Ustawienia">⚙️</button>
-  </div>
+  <button id="themeBtn" type="button" title="Zmień motyw">🌙</button>
 </header>
 
 <div class="grid">
 <section class="card">
-<h2>Dane wynagrodzenia</h2>
+<h2>1. Wynagrodzenie</h2>
 
 <label for="rateType">Rodzaj stawki</label>
 <select id="rateType">
@@ -113,58 +96,54 @@ td:last-child{text-align:right;white-space:nowrap}
 <label id="rateLabel" for="rate">Wynagrodzenie miesięczne brutto (zł)</label>
 <input id="rate" type="number" value="6000" min="0" step="0.01">
 
-<div class="check"><input id="under26" type="checkbox"><label for="under26">Mam mniej niż 26 lat</label></div>
-<div class="check"><input id="pit2" type="checkbox" checked><label for="pit2">Mam złożony PIT-2</label></div>
-<div class="check"><input id="commute" type="checkbox"><label for="commute">Podwyższone koszty dojazdu</label></div>
+<div class="check">
+  <input id="under26" type="checkbox">
+  <label for="under26">Mam mniej niż 26 lat</label>
+</div>
+<div class="check">
+  <input id="pit2" type="checkbox">
+  <label for="pit2">Mam złożony PIT-2</label>
+</div>
+<div class="check">
+  <input id="commute" type="checkbox">
+  <label for="commute">Podwyższone koszty dojazdu</label>
+</div>
 
 <fieldset>
-<legend>Czas pracy</legend>
+<legend>2. Czas pracy</legend>
+
 <label for="timeMode">Sposób podania czasu pracy</label>
 <select id="timeMode">
   <option value="calendar">Kalendarz / grafik</option>
-  <option value="hours">Liczba godzin dziennie</option>
+  <option value="hours">Liczba dni i godzin</option>
   <option value="schedule">Stałe godziny od–do</option>
 </select>
-  <label>Pora nocna</label>
+
+<label>Pora nocna u pracodawcy</label>
 <div class="row">
-  <div>
-    <label for="nightStart">Od godziny</label>
-    <input id="nightStart" type="time" value="22:00">
-  </div>
-  <div>
-    <label for="nightEnd">Do godziny</label>
-    <input id="nightEnd" type="time" value="06:00">
-  </div>
+  <div><label for="nightStart">Od</label><input id="nightStart" type="time" value="22:00"></div>
+  <div><label for="nightEnd">Do</label><input id="nightEnd" type="time" value="06:00"></div>
 </div>
-<div class="hint">Domyślnie 22:00–06:00. Możesz ustawić godziny obowiązujące u Twojego pracodawcy.</div>
 
-
-<label>Wybierz miesiąc i rok grafiku</label>
+<label>Wybierz miesiąc i rok</label>
 <div class="row">
   <select id="monthPicker" aria-label="Miesiąc">
-    <option value="1">Styczeń</option>
-    <option value="2">Luty</option>
-    <option value="3">Marzec</option>
-    <option value="4">Kwiecień</option>
-    <option value="5">Maj</option>
-    <option value="6">Czerwiec</option>
-    <option value="7">Lipiec</option>
-    <option value="8">Sierpień</option>
-    <option value="9">Wrzesień</option>
-    <option value="10">Październik</option>
-    <option value="11">Listopad</option>
-    <option value="12">Grudzień</option>
+    <option value="1">Styczeń</option><option value="2">Luty</option>
+    <option value="3">Marzec</option><option value="4">Kwiecień</option>
+    <option value="5">Maj</option><option value="6">Czerwiec</option>
+    <option value="7">Lipiec</option><option value="8">Sierpień</option>
+    <option value="9">Wrzesień</option><option value="10">Październik</option>
+    <option value="11">Listopad</option><option value="12">Grudzień</option>
   </select>
   <select id="yearPicker" aria-label="Rok"></select>
 </div>
 <input id="calMonth" type="hidden">
 
-
 <div id="hoursBox" style="display:none">
-  <label for="workDays">Dni pracy w miesiącu</label>
-  <input id="workDays" type="number" value="21" min="0" max="31">
-  <label for="hpd">Płatne godziny dziennie</label>
-  <input id="hpd" type="number" value="8" min="0" max="24" step="0.25">
+  <div class="row">
+    <div><label for="workDays">Dni pracy w miesiącu</label><input id="workDays" type="number" value="21" min="0" max="31"></div>
+    <div><label for="hpd">Płatne godziny dziennie</label><input id="hpd" type="number" value="8" min="0" max="24" step="0.25"></div>
+  </div>
 </div>
 
 <div id="scheduleBox" style="display:none">
@@ -177,14 +156,13 @@ td:last-child{text-align:right;white-space:nowrap}
 </div>
 </fieldset>
 <div id="calendarBox">
-  <p class="hint">Kliknij dni pracy w kalendarzu, aby je zaznaczyć, a potem dodaj wybraną zmianę.</p>
-
+  <p class="hint">Zaznacz dni pracy w kalendarzu, wybierz zmianę i dodaj ją do grafiku.</p>
   <div class="calendar" id="calGrid"></div>
   <div class="hint" id="calendarStatus">Nie zaznaczono dni.</div>
 
   <div class="row">
     <div>
-      <label for="manualShiftType">Dodawana zmiana</label>
+      <label for="manualShiftType">Rodzaj zaznaczanej zmiany</label>
       <select id="manualShiftType">
         <option value="day">☀️ Dniówka 07:00–17:30</option>
         <option value="night">🌙 Nocka 18:30–05:00</option>
@@ -197,55 +175,48 @@ td:last-child{text-align:right;white-space:nowrap}
   </div>
 
   <div class="buttonRow">
-    <button class="primary" type="button" id="addSelectedDays">Dodaj zmianę do zaznaczonych dni</button>
-    <button class="smallBtn" type="button" id="removeSelectedDays">Usuń zaznaczone dni</button>
+    <button class="primary" type="button" id="addSelectedDays">Dodaj zaznaczone dni</button>
+    <button class="secondary" type="button" id="removeSelectedDays">Usuń zaznaczone dni</button>
   </div>
 
   <details>
-    <summary>🔁 Zmiany do końca miesiąca</summary>
-    <label for="firstShiftType">Od początku miesiąca mam najpierw</label>
+    <summary>🔁 Zmiany naprzemienne w miesiącu</summary>
+    <label for="firstShiftType">Na początku miesiąca pracuję na</label>
     <select id="firstShiftType">
-      <option value="day">☀️ dniówki</option>
-      <option value="night">🌙 nocki</option>
+      <option value="day">☀️ dniówkach</option>
+      <option value="night">🌙 nockach</option>
     </select>
-
     <label for="firstShiftUntil">Ten rodzaj zmiany trwa do (włącznie)</label>
     <input id="firstShiftUntil" type="date">
-
-    <label for="patternBreak">Niepłatna przerwa (minuty)</label>
-    <input id="patternBreak" type="number" value="30" min="0" step="5">
-
     <button class="primary" type="button" id="applyShiftPattern">Przypisz zmiany</button>
     <div class="hint" id="patternStatus">
-      Dni, które dodasz do kalendarza, zostaną podzielone na pierwszą zmianę i przeciwną zmianę.
+      Zmieni typ już dodanych dni pracy; nie doda zmian w dniach wolnych.
     </div>
   </details>
 
   <details>
-    <summary>📷 Odczyt tekstu ze zrzutu ekranu</summary>
-    <label for="scheduleImage">Wybierz zrzut ekranu</label>
+    <summary>📷 Wczytaj zrzut ekranu</summary>
+    <label for="scheduleImage">Zdjęcie grafiku</label>
     <input id="scheduleImage" type="file" accept="image/*">
     <canvas id="imageCanvas"></canvas>
-<label for="imageRows">Liczba widocznych tygodni w kalendarzu</label>
-<select id="imageRows">
-  <option value="4">4 tygodnie</option>
-  <option value="5">5 tygodni</option>
-  <option value="6" selected>6 tygodni</option>
-</select>
 
-<div class="hint">
-  Po wczytaniu zdjęcia przeciągnij palcem lub myszą po prostokącie obejmującym
-  wyłącznie pola dat — od górnego lewego do dolnego prawego rogu siatki.
-  Nie obejmuj nagłówków dni tygodnia ani legendy.
-</div>
+    <label for="imageRows">Liczba wierszy tygodni na zrzucie</label>
+    <select id="imageRows">
+      <option value="4">4 tygodnie</option>
+      <option value="5">5 tygodni</option>
+      <option value="6" selected>6 tygodni</option>
+    </select>
 
-<button type="button" class="smallBtn" id="detectSchedule">Wykryj dni pracy i dodaj do grafiku</button>
-<div class="hint" id="imageDetectStatus"></div>
+    <div class="hint">
+      Po wczytaniu zdjęcia zaznacz na podglądzie prostokąt obejmujący wyłącznie
+      pola dat. Niebieskie kreskowanie oznacza zaplanowaną zmianę. Sprawdź wykryte dni.
+    </div>
+    <button class="secondary" type="button" id="detectSchedule">Wykryj dni pracy ze zdjęcia</button>
+    <div class="hint" id="imageDetectStatus"></div>
 
-    <button class="smallBtn" type="button" id="readScheduleImage">Odczytaj tekst lokalnie</button>
-    <div class="hint" id="ocrStatus">Odczyt tekstu nie wykrywa samodzielnie niebieskiego kreskowania. Sprawdź wynik i zaznacz dni pracy w kalendarzu.</div>
-    <label for="ocrOutput">Tekst rozpoznany ze zrzutu</label>
-    <textarea id="ocrOutput" rows="7" readonly></textarea>
+    <button class="secondary" type="button" id="readScheduleImage">Odczytaj tekst ze zdjęcia</button>
+    <div class="hint" id="ocrStatus"></div>
+    <textarea id="ocrOutput" rows="5" readonly placeholder="Tutaj pojawi się odczytany tekst"></textarea>
   </details>
 
   <details>
@@ -253,9 +224,9 @@ td:last-child{text-align:right;white-space:nowrap}
     <label for="csvFile">Wybierz plik CSV</label>
     <input id="csvFile" type="file" accept=".csv,text/csv">
     <label for="csvText">Albo wklej CSV</label>
-    <textarea id="csvText" rows="5" placeholder="date,start,end,break&#10;2027-01-04,18:30,05:00,30"></textarea>
-    <button class="smallBtn" type="button" id="importCsv">Wczytaj CSV</button>
-    <div class="hint" id="csvStatus">Wymagane kolumny: date,start,end,break. Nockę zapisuj pod datą jej rozpoczęcia.</div>
+    <textarea id="csvText" rows="4" placeholder="date,start,end,break&#10;2027-01-04,18:30,05:00,30"></textarea>
+    <button class="secondary" type="button" id="importCsv">Wczytaj CSV</button>
+    <div class="hint" id="csvStatus">Kolumny: date,start,end,break. Nockę zapisuj pod datą jej rozpoczęcia.</div>
   </details>
 </div>
 
@@ -267,58 +238,44 @@ td:last-child{text-align:right;white-space:nowrap}
   </div>
   <label for="forceHours">Siła wyższa — wykorzystane godziny</label>
   <input id="forceHours" type="number" value="0" min="0" step="0.5">
-  <div class="hint">Zwolnienie z powodu siły wyższej jest płatne w wysokości 50%; limit zależy m.in. od wymiaru czasu pracy.</div>
+  <div class="hint">W kalkulatorze przyjęto 50% wynagrodzenia za czas siły wyższej. Sprawdź właściwy limit dla swojego etatu.</div>
 </details>
 
 <details>
   <summary>🤒 L4</summary>
   <div class="row">
-    <div><label for="sickDays">Dni L4 (kalendarzowe)</label><input id="sickDays" type="number" value="0" min="0">
-    <label for="sickWorkDays">W tym dni robocze L4</label>
-    <input id="sickWorkDays" type="number" value="0" min="0">
-
+    <div>
+      <label for="sickDays">Dni L4 — kalendarzowe</label>
+      <input id="sickDays" type="number" value="0" min="0">
     </div>
-    <div><label for="sickRate">Wysokość chorobowego</label>
-      <select id="sickRate">
-        <option value="0.8">80%</option>
-        <option value="1">100%</option>
-      </select>
+    <div>
+      <label for="sickWorkDays">W tym dni robocze</label>
+      <input id="sickWorkDays" type="number" value="0" min="0">
     </div>
   </div>
-</details>
-
-<details>
-  <summary>🌙 Dodatek nocny</summary>
-  <label for="nightBonus">Dodatek nocny brutto — obliczony automatycznie (zł)</label>
-  <input id="nightBonus" type="number" value="0" readonly>
-  <div class="hint">
-    Jest wyliczany z godzin nocnych, godzin pory nocnej i płacy minimalnej.
-    Kwota pojawi się po kliknięciu „Wylicz wypłatę”.
-  </div>
+  <label for="sickRate">Wysokość chorobowego</label>
+  <select id="sickRate">
+    <option value="0.8">80%</option>
+    <option value="1">100%</option>
+  </select>
 </details>
 
 <details>
   <summary>🎁 Zwykła premia</summary>
-  <label for="bonusType">Rodzaj premii</label>
+  <label for="bonusType">Sposób podania premii</label>
   <select id="bonusType">
     <option value="fixed">Kwota brutto (zł)</option>
-    <option value="percent">Procent wynagrodzenia brutto</option>
+    <option value="percent">Procent wynagrodzenia zasadniczego</option>
   </select>
-
-  <label for="bonus">Wartość zwykłej premii</label>
+  <label for="bonus">Wartość premii</label>
   <input id="bonus" type="number" value="0" min="0" step="0.01">
-  <div class="hint">
-    Premia procentowa jest liczona od wynagrodzenia zasadniczego przed dodatkiem nocnym.
-  </div>
 </details>
 
-
-<label for="nightMinWage">Minimalne wynagrodzenie brutto w roku grafiku (zł)</label>
+<label for="nightMinWage">Płaca minimalna dla wybranego miesiąca (zł brutto)</label>
 <input id="nightMinWage" type="number" value="0" min="0" step="1">
-<div class="hint" id="minimumWageStatus"></div>
+<div class="hint" id="minimumWageStatus">Uzupełnienie automatyczne zależy od dostępnej stawki dla wybranego miesiąca.</div>
 
-
-<button id="calculateButton" class="primary" type="button">Wylicz wypłatę</button>
+<button id="calculateButton" type="button">Wylicz wypłatę</button>
 <div id="warning" class="warn"></div>
 </section>
 
@@ -328,29 +285,23 @@ td:last-child{text-align:right;white-space:nowrap}
     <span>Szacunkowa wypłata netto</span>
     <strong id="netResult">— zł</strong>
   </div>
-  <table id="resultTable"><tbody><tr><td>Wpisz dane i kliknij „Wylicz wypłatę”.</td></tr></tbody></table>
+  <table id="resultTable">
+    <tbody><tr><td>Wpisz dane i kliknij „Wylicz wypłatę”.</td></tr></tbody>
+  </table>
   <p class="hint">
-    To uproszczony szacunek, nie lista płac. Rzeczywisty wynik zależy m.in. od rodzaju umowy,
-    składników wynagrodzenia, ulg, limitów rocznych i dokładnych zasad naliczenia L4.
+    Wynik jest orientacyjny, a nie oficjalną listą płac. Rzeczywiste naliczenie zależy
+    m.in. od umowy, ulg, limitów rocznych oraz zasad ustalania podstawy chorobowego.
   </p>
 </section>
 </div>
 </div>
-<div class="modal" id="settingsModal">
-  <div class="modalBox">
-    <div style="font-size:2rem">⚙️</div>
-    <p>Wszystkie ustawienia masz na stronie głównej 🙂</p>
-    <button class="primary" type="button" id="closeSettings">Zamknij</button>
-  </div>
-</div>
-
 <div class="modal" id="hungerModal">
   <div class="modalBox">
     <div style="font-size:2rem">🍽️</div>
     <p id="hungerMessage">Będziesz głodować?</p>
     <div id="hungerChoices">
       <button class="primary" type="button" id="hungerYes">Tak</button>
-      <button class="smallBtn" type="button" id="hungerNo">Nie</button>
+      <button class="secondary" type="button" id="hungerNo">Nie</button>
     </div>
     <button class="primary" type="button" id="closeHunger" style="display:none">Zamknij</button>
   </div>
@@ -362,14 +313,14 @@ td:last-child{text-align:right;white-space:nowrap}
     <p id="richMessage">Jesteś bogaty/ta! Stawiasz flaszkę twórcy kalkulatora?</p>
     <div id="richChoices">
       <button class="primary" type="button" id="richYes">Tak 🍾</button>
-      <button class="smallBtn" type="button" id="richNo">Nie</button>
+      <button class="secondary" type="button" id="richNo">Nie</button>
     </div>
     <button class="primary" type="button" id="closeRich" style="display:none">Zamknij</button>
   </div>
 </div>
 
 <div id="rickModal">
-  <button class="smallBtn" type="button" id="closeRick"
+  <button class="secondary" type="button" id="closeRick"
     style="position:absolute;top:12px;right:12px;z-index:2">✖ Zamknij</button>
   <iframe id="rickFrame" title="Rick Roll"
     allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
@@ -382,7 +333,10 @@ td:last-child{text-align:right;white-space:nowrap}
 const $ = id => document.getElementById(id);
 const num = id => Math.max(0, Number($(id).value) || 0);
 const money = value =>
-  Number(value).toLocaleString('pl-PL', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' zł';
+  Number(value).toLocaleString('pl-PL', {
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  }) + ' zł';
 const pad = value => String(value).padStart(2, '0');
 
 function setTheme(theme) {
@@ -391,33 +345,47 @@ function setTheme(theme) {
   try { localStorage.setItem('calcTheme', theme); } catch (error) {}
 }
 
-let initialTheme = 'light';
+let savedTheme = 'light';
 try {
-  initialTheme = localStorage.getItem('calcTheme') || 'light';
+  savedTheme = localStorage.getItem('calcTheme') || 'light';
 } catch (error) {}
-setTheme(initialTheme);
+setTheme(savedTheme);
 
 $('themeBtn').addEventListener('click', () => {
   setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 });
 
-const settingsModal = $('settingsModal');
-$('settingsBtn').addEventListener('click', () => settingsModal.classList.add('show'));
-$('closeSettings').addEventListener('click', () => settingsModal.classList.remove('show'));
-settingsModal.addEventListener('click', event => {
-  if (event.target === settingsModal) settingsModal.classList.remove('show');
-});
+// Wypełnia listę lat i ustawia obecny miesiąc.
+for (let year = 2020; year <= 2040; year++) {
+  const option = document.createElement('option');
+  option.value = String(year);
+  option.textContent = String(year);
+  $('yearPicker').appendChild(option);
+}
 
+const today = new Date();
+$('yearPicker').value = String(today.getFullYear());
+$('monthPicker').value = String(today.getMonth() + 1);
+
+function updateSelectedMonth() {
+  $('calMonth').value =
+    $('yearPicker').value + '-' + pad($('monthPicker').value);
+  $('calMonth').dispatchEvent(new Event('change', { bubbles:true }));
+  if (typeof updateMinimumWage === 'function') updateMinimumWage();
+}
+
+$('monthPicker').addEventListener('change', updateSelectedMonth);
+$('yearPicker').addEventListener('change', updateSelectedMonth);
+updateSelectedMonth();
+
+// Zmienia etykietę stawki zależnie od jej rodzaju.
 $('rateType').addEventListener('change', () => {
   $('rateLabel').textContent = $('rateType').value === 'hourly'
     ? 'Stawka godzinowa brutto (zł/h)'
     : 'Wynagrodzenie miesięczne brutto (zł)';
 });
-
-const now = new Date();
-$('calMonth').value = now.getFullYear() + '-' + pad(now.getMonth() + 1);
 </script>
-<script>
+  <script>
 const schedule = {};
 const selectedDates = new Set();
 
@@ -425,56 +393,80 @@ function dateKey(year, month, day) {
   return year + '-' + pad(month) + '-' + pad(day);
 }
 
+function easterDate(year) {
+  const a=year%19, b=Math.floor(year/100), c=year%100;
+  const d=Math.floor(b/4), e=b%4, f=Math.floor((b+8)/25);
+  const g=Math.floor((b-f+1)/3), h=(19*a+b-d-g+15)%30;
+  const i=Math.floor(c/4), k=c%4;
+  const l=(32+2*e+2*i-h-k)%7, m=Math.floor((a+11*h+22*l)/451);
+  const month=Math.floor((h+l-7*m+114)/31);
+  const day=((h+l-7*m+114)%31)+1;
+  return new Date(year, month-1, day);
+}
+
+function polishHolidaySet(year, month) {
+  const days = new Set();
+  const fixed = [[1,1],[1,6],[5,1],[5,3],[8,15],[11,1],[11,11],[12,25],[12,26]];
+
+  fixed.forEach(([m,d]) => {
+    if (m === month) days.add(d);
+  });
+  if (year >= 2025 && month === 12) days.add(24);
+
+  const easter = easterDate(year);
+  [1,49,60].forEach(offset => {
+    const date = new Date(easter);
+    date.setDate(date.getDate()+offset);
+    if (date.getMonth()+1 === month) days.add(date.getDate());
+  });
+
+  return days;
+}
+
+function isPolishHoliday(year, month, day) {
+  return polishHolidaySet(year, month).has(day);
+}
+
 function renderCalendar() {
   const parts = $('calMonth').value.split('-').map(Number);
   const year = parts[0], month = parts[1];
   if (!year || !month) return;
 
-  const firstDay = new Date(year, month - 1, 1);
-  const offset = (firstDay.getDay() + 6) % 7; // tydzień zaczyna się w poniedziałek
+  const offset = (new Date(year, month-1, 1).getDay()+6)%7;
   const daysInMonth = new Date(year, month, 0).getDate();
-  const previousMonthDays = new Date(year, month - 1, 0).getDate();
+  const previousMonthDays = new Date(year, month-1, 0).getDate();
   const headers = ['Pn','Wt','Śr','Cz','Pt','So','Nd'];
-  let html = headers.map(day => '<div class="weekday">' + day + '</div>').join('');
+  let html = headers.map(day => '<div class="weekday">'+day+'</div>').join('');
 
-  for (let i = 0; i < offset; i++) {
-    const day = previousMonthDays - offset + i + 1;
-    html += '<div class="cell other">' + day + '</div>';
+  for (let i=0; i<offset; i++) {
+    html += '<div class="cell other">'+(previousMonthDays-offset+i+1)+'</div>';
   }
 
-  for (let day = 1; day <= daysInMonth; day++) {
-    const key = dateKey(year, month, day);
+  for (let day=1; day<=daysInMonth; day++) {
+    const key = dateKey(year,month,day);
     const shift = schedule[key];
-    const isSelected = selectedDates.has(key);
     let classes = 'cell';
-    let label = '';
-    if (typeof isPolishHoliday === 'function' &&
-        isPolishHoliday(year, month, day)) {
-      classes += ' holiday';
-    }
 
-  
+    if (isPolishHoliday(year,month,day)) classes += ' holiday';
+    if (selectedDates.has(key)) classes += ' selected';
+    if (shift) classes += shift.type === 'night' ? ' night' : ' day';
 
-    if (shift) {
-      classes += shift.type === 'night' ? ' night' : ' day';
-      label = shift.type === 'night' ? 'N' : 'D';
-    }
-    if (isSelected) classes += ' selected';
+    const label = shift
+      ? '<small>'+(shift.type === 'night' ? 'N' : 'D')+' '+shift.start+'</small>'
+      : '';
 
-    html += '<div class="' + classes + '" data-date="' + key + '">' +
-      '<b>' + day + '</b>' + (label ? '<small>' + label + ' ' + shift.start + '</small>' : '') +
-      '</div>';
+    html += '<div class="'+classes+'" data-date="'+key+'"><b>'+day+'</b>'+label+'</div>';
   }
 
-  const trailing = (7 - ((offset + daysInMonth) % 7)) % 7;
-  for (let day = 1; day <= trailing; day++) {
-    html += '<div class="cell other">' + day + '</div>';
+  const trailing = (7-((offset+daysInMonth)%7))%7;
+  for (let day=1; day<=trailing; day++) {
+    html += '<div class="cell other">'+day+'</div>';
   }
 
   $('calGrid').innerHTML = html;
   $('calendarStatus').textContent = selectedDates.size
-    ? 'Zaznaczono dni: ' + selectedDates.size
-    : 'Nie zaznaczono dni.';
+    ? 'Zaznaczono dni: '+selectedDates.size
+    : 'Kliknij daty pracy, aby je zaznaczyć.';
 }
 
 $('calGrid').addEventListener('click', event => {
@@ -495,8 +487,8 @@ $('calMonth').addEventListener('change', () => {
 
 function shiftDetails(type, breakMinutes) {
   return type === 'night'
-    ? { type:'night', start:'18:30', end:'05:00', breakMinutes }
-    : { type:'day', start:'07:00', end:'17:30', breakMinutes };
+    ? {type:'night', start:'18:30', end:'05:00', breakMinutes}
+    : {type:'day', start:'07:00', end:'17:30', breakMinutes};
 }
 
 $('addSelectedDays').addEventListener('click', () => {
@@ -505,11 +497,11 @@ $('addSelectedDays').addEventListener('click', () => {
     return;
   }
 
-  const type = $('manualShiftType').value;
-  const breakMinutes = num('manualBreak');
-
   selectedDates.forEach(key => {
-    schedule[key] = shiftDetails(type, breakMinutes);
+    schedule[key] = shiftDetails(
+      $('manualShiftType').value,
+      num('manualBreak')
+    );
   });
 
   selectedDates.clear();
@@ -525,245 +517,407 @@ $('removeSelectedDays').addEventListener('click', () => {
 $('applyShiftPattern').addEventListener('click', () => {
   const monthValue = $('calMonth').value;
   const until = $('firstShiftUntil').value;
-  const status = $('patternStatus');
 
-  if (!monthValue || !until || until.slice(0, 7) !== monthValue) {
-    status.textContent = 'Wybierz datę końcową z wybranego miesiąca.';
+  if (!until || until.slice(0,7) !== monthValue) {
+    $('patternStatus').textContent = 'Wybierz datę końcową w wybranym miesiącu.';
     return;
   }
 
-  const cutoff = Number(until.slice(8, 10));
+  const cutoff = Number(until.slice(8,10));
+  const [year,month] = monthValue.split('-').map(Number);
   const firstType = $('firstShiftType').value;
-  const breakMinutes = num('patternBreak');
-  const [year, month] = monthValue.split('-').map(Number);
-  const prefix = year + '-' + pad(month) + '-';
   let changed = 0;
 
   Object.keys(schedule).forEach(key => {
-    if (!key.startsWith(prefix)) return;
-
-    const day = Number(key.slice(8, 10));
+    if (!key.startsWith(monthValue+'-')) return;
+    const day = Number(key.slice(8,10));
     const type = day <= cutoff
       ? firstType
       : (firstType === 'night' ? 'day' : 'night');
 
-    schedule[key] = shiftDetails(type, breakMinutes);
+    schedule[key] = shiftDetails(type,num('patternBreak'));
     changed++;
   });
 
-  status.textContent = changed
-    ? 'Zaktualizowano ' + changed + ' zaplanowanych dni. Sprawdź oznaczenia w kalendarzu.'
-    : 'W tym miesiącu nie ma jeszcze dodanych dni pracy. Zaznacz dni albo wczytaj CSV.';
+  $('patternStatus').textContent = changed
+    ? 'Zmieniono rodzaj zmiany dla '+changed+' dni pracy.'
+    : 'Najpierw dodaj dni pracy do kalendarza.';
+
   renderCalendar();
 });
 
 renderCalendar();
 </script>
 <script>
-// Import CSV: format date,start,end,break
-function importCsvText(text) {
-  const status = $('csvStatus');
-  const lines = text.replace(/^\uFEFF/, '').trim().split(/\r?\n/)
+// Przełączanie widocznych pól czasu pracy
+function updateTimeMode() {
+  const mode = $('timeMode').value;
+  $('hoursBox').style.display = mode === 'hours' ? '' : 'none';
+  $('scheduleBox').style.display = mode === 'schedule' ? '' : 'none';
+  $('calendarBox').style.display = mode === 'calendar' ? '' : 'none';
+}
+$('timeMode').addEventListener('change', updateTimeMode);
+updateTimeMode();
+
+// Import CSV
+function importCsv(text) {
+  const lines = text.replace(/^\uFEFF/,'').trim().split(/\r?\n/)
     .map(line => line.trim()).filter(Boolean);
 
   if (lines.length < 2 || !/^date\s*,\s*start\s*,\s*end\s*,\s*break$/i.test(lines[0])) {
-    status.textContent = 'CSV musi mieć nagłówek: date,start,end,break.';
+    $('csvStatus').textContent = 'CSV powinien mieć nagłówek: date,start,end,break.';
     return;
   }
 
-  let imported = 0;
-  const errors = [];
-  let firstDate = '';
+  let count = 0;
+  let firstMonth = '';
 
-  for (let i = 1; i < lines.length; i++) {
-    const parts = lines[i].split(',').map(value => value.trim().replace(/^"|"$/g, ''));
-    const [date, start, end, breakText] = parts;
+  for (let i=1; i<lines.length; i++) {
+    const [date,start,end,breakText] = lines[i].split(',').map(x => x.trim());
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') ||
         !/^\d{2}:\d{2}$/.test(start || '') ||
         !/^\d{2}:\d{2}$/.test(end || '') ||
-        !/^\d+$/.test(breakText || '')) {
-      errors.push(i + 1);
-      continue;
-    }
+        !/^\d+$/.test(breakText || '')) continue;
 
-    const [year, month, day] = date.split('-').map(Number);
-    const validDate = new Date(year, month - 1, day);
+    const [year,month,day] = date.split('-').map(Number);
+    const testDate = new Date(year,month-1,day);
+    if (testDate.getFullYear()!==year ||
+        testDate.getMonth()!==month-1 ||
+        testDate.getDate()!==day) continue;
 
-    if (validDate.getFullYear() !== year ||
-        validDate.getMonth() !== month - 1 ||
-        validDate.getDate() !== day) {
-      errors.push(i + 1);
-      continue;
-    }
-
-    const type = end <= start ? 'night' : 'day';
     schedule[date] = {
-      type,
+      type:end <= start ? 'night' : 'day',
       start,
       end,
-      breakMinutes: Number(breakText)
+      breakMinutes:Number(breakText)
     };
 
-    if (!firstDate) firstDate = year + '-' + pad(month);
-    imported++;
+    if (!firstMonth) firstMonth = year+'-'+pad(month);
+    count++;
   }
 
-  if (!imported) {
-    status.textContent = 'Nie wczytano zmian. Sprawdź format wierszy CSV.';
+  if (!count) {
+    $('csvStatus').textContent = 'Nie znaleziono poprawnych zmian w CSV.';
     return;
   }
 
-  if (firstDate) $('calMonth').value = firstDate;
-  selectedDates.clear();
-  renderCalendar();
+  const [year,month] = firstMonth.split('-');
+  $('yearPicker').value = year;
+  $('monthPicker').value = String(Number(month));
+  $('calMonth').value = firstMonth;
+  $('calMonth').dispatchEvent(new Event('change'));
+  updateMinimumWage();
 
-  status.textContent = 'Wczytano zmian: ' + imported +
-    (errors.length ? '. Pominięto błędne wiersze: ' + errors.join(', ') : '') +
-    '. Sprawdź grafik w kalendarzu.';
+  $('csvStatus').textContent = 'Wczytano zmian: '+count+'. Sprawdź kalendarz.';
 }
 
-$('importCsv').addEventListener('click', () => {
-  importCsvText($('csvText').value);
-});
+$('importCsv').addEventListener('click', () => importCsv($('csvText').value));
 
 $('csvFile').addEventListener('change', async event => {
   const file = event.target.files[0];
   if (!file) return;
-
   try {
     $('csvText').value = await file.text();
-    importCsvText($('csvText').value);
+    importCsv($('csvText').value);
   } catch (error) {
-    $('csvStatus').textContent = 'Nie udało się odczytać pliku CSV.';
+    $('csvStatus').textContent = 'Nie udało się odczytać pliku.';
   }
   event.target.value = '';
 });
 
-// OCR tekstu ze zdjęcia działa lokalnie w przeglądarce.
-// Nie rozpoznaje pewnie kolorowych, kreskowanych pól kalendarza.
+// Wczytanie zrzutu do podglądu i zaznaczanie siatki dat
+let loadedImage = null;
+let imageSelection = null;
+let dragStart = null;
+const sourceCanvas = document.createElement('canvas');
+const sourceContext = sourceCanvas.getContext('2d', {willReadFrequently:true});
+const previewCanvas = $('imageCanvas');
+const previewContext = previewCanvas.getContext('2d');
+
+function pointerPosition(event) {
+  const rect = previewCanvas.getBoundingClientRect();
+  return {
+    x:(event.clientX-rect.left)*previewCanvas.width/rect.width,
+    y:(event.clientY-rect.top)*previewCanvas.height/rect.height
+  };
+}
+
+function drawPreview() {
+  if (!loadedImage) return;
+  previewContext.clearRect(0,0,previewCanvas.width,previewCanvas.height);
+  previewContext.drawImage(loadedImage,0,0);
+
+  if (imageSelection) {
+    const x=Math.min(imageSelection.x1,imageSelection.x2);
+    const y=Math.min(imageSelection.y1,imageSelection.y2);
+    const w=Math.abs(imageSelection.x2-imageSelection.x1);
+    const h=Math.abs(imageSelection.y2-imageSelection.y1);
+    previewContext.fillStyle='rgba(79,70,229,.14)';
+    previewContext.fillRect(x,y,w,h);
+    previewContext.strokeStyle='#4f46e5';
+    previewContext.lineWidth=Math.max(3,previewCanvas.width/300);
+    previewContext.strokeRect(x,y,w,h);
+  }
+}
+
+$('scheduleImage').addEventListener('change', event => {
+  const file=event.target.files[0];
+  if (!file) return;
+
+  const image=new Image();
+  image.onload=() => {
+    loadedImage=image;
+    previewCanvas.width=image.naturalWidth;
+    previewCanvas.height=image.naturalHeight;
+    sourceCanvas.width=image.naturalWidth;
+    sourceCanvas.height=image.naturalHeight;
+    sourceContext.drawImage(image,0,0);
+    imageSelection=null;
+    drawPreview();
+    $('imageDetectStatus').textContent='Zaznacz na podglądzie same komórki dat.';
+    URL.revokeObjectURL(image.src);
+  };
+  image.src=URL.createObjectURL(file);
+});
+
+previewCanvas.addEventListener('pointerdown', event => {
+  if (!loadedImage) return;
+  dragStart=pointerPosition(event);
+  imageSelection={x1:dragStart.x,y1:dragStart.y,x2:dragStart.x,y2:dragStart.y};
+  previewCanvas.setPointerCapture(event.pointerId);
+  drawPreview();
+});
+previewCanvas.addEventListener('pointermove', event => {
+  if (!dragStart) return;
+  const p=pointerPosition(event);
+  imageSelection.x2=p.x; imageSelection.y2=p.y;
+  drawPreview();
+});
+previewCanvas.addEventListener('pointerup', event => {
+  if (!dragStart) return;
+  const p=pointerPosition(event);
+  imageSelection.x2=p.x; imageSelection.y2=p.y;
+  dragStart=null;
+  drawPreview();
+});
+
+// Niebieskie kreskowanie zrzutu oznacza zaplanowany dzień pracy.
+// Po wykryciu rodzaj zmiany wynika z ustawionego zakresu dniówek/nocek.
+$('detectSchedule').addEventListener('click', () => {
+  const monthValue=$('calMonth').value;
+  const until=$('firstShiftUntil').value;
+
+  if (!loadedImage || !imageSelection) {
+    $('imageDetectStatus').textContent='Wczytaj zdjęcie i zaznacz siatkę dat.';
+    return;
+  }
+  if (!until || until.slice(0,7)!==monthValue) {
+    $('imageDetectStatus').textContent='Ustaw datę końcową pierwszego rodzaju zmiany w tym miesiącu.';
+    return;
+  }
+
+  const [year,month]=monthValue.split('-').map(Number);
+  const cutoff=Number(until.slice(8,10));
+  const rows=Number($('imageRows').value);
+  const firstType=$('firstShiftType').value;
+  const breakMinutes=num('patternBreak');
+
+  const x=Math.min(imageSelection.x1,imageSelection.x2);
+  const y=Math.min(imageSelection.y1,imageSelection.y2);
+  const width=Math.abs(imageSelection.x2-imageSelection.x1);
+  const height=Math.abs(imageSelection.y2-imageSelection.y1);
+
+  if (width<100 || height<100) {
+    $('imageDetectStatus').textContent='Zaznacz większy obszar obejmujący wszystkie pola dat.';
+    return;
+  }
+
+  const cellWidth=width/7, cellHeight=height/rows;
+  const firstWeekday=new Date(year,month-1,1).getDay(); // kalendarz Amazon zaczyna się od niedzieli
+  const daysInMonth=new Date(year,month,0).getDate();
+  const detected=[];
+
+  for (let index=0; index<rows*7; index++) {
+    const row=Math.floor(index/7), col=index%7;
+    const day=index-firstWeekday+1;
+    if (day<1 || day>daysInMonth) continue;
+
+    const left=Math.floor(x+col*cellWidth+cellWidth*.18);
+    const top=Math.floor(y+row*cellHeight+cellHeight*.18);
+    const right=Math.floor(x+(col+1)*cellWidth-cellWidth*.18);
+    const bottom=Math.floor(y+(row+1)*cellHeight-cellHeight*.18);
+    const pixels=sourceContext.getImageData(left,top,right-left,bottom-top).data;
+
+    let blue=0, sampled=0;
+    for (let p=0; p<pixels.length; p+=16) {
+      const r=pixels[p],g=pixels[p+1],b=pixels[p+2];
+      if (b>r+12 && g>r+5 && b>130 && r>100) blue++;
+      sampled++;
+    }
+
+    if (sampled && blue/sampled>.12) detected.push(day);
+  }
+
+  const prefix=monthValue+'-';
+  Object.keys(schedule).forEach(key => {
+    if (key.startsWith(prefix)) delete schedule[key];
+  });
+
+  detected.forEach(day => {
+    const type=day<=cutoff
+      ? firstType
+      : (firstType==='night'?'day':'night');
+    schedule[dateKey(year,month,day)]=shiftDetails(type,breakMinutes);
+  });
+
+  renderCalendar();
+  const holidays=[...polishHolidaySet(year,month)].sort((a,b)=>a-b);
+  $('imageDetectStatus').textContent =
+    'Wykryte dni pracy: '+(detected.length?detected.join(', '):'brak')+
+    '. Święta ustawowe w miesiącu: '+(holidays.length?holidays.join(', '):'brak')+
+    '. Sprawdź kalendarz — wykrywanie koloru może się pomylić.';
+});
+
+// OCR odczytuje tekst, nie znaczenie kolorów.
 $('readScheduleImage').addEventListener('click', async () => {
-  const file = $('scheduleImage').files[0];
-  const status = $('ocrStatus');
+  const file=$('scheduleImage').files[0];
 
   if (!file) {
-    status.textContent = 'Najpierw wybierz zdjęcie.';
+    $('ocrStatus').textContent='Najpierw wybierz zdjęcie.';
     return;
   }
-
   if (!window.Tesseract) {
-    status.textContent = 'Nie załadowano biblioteki OCR. Sprawdź połączenie z internetem i odśwież stronę.';
+    $('ocrStatus').textContent='Nie załadowano OCR. Sprawdź połączenie z internetem.';
     return;
   }
 
-  status.textContent = 'Odczytuję tekst ze zdjęcia…';
-  $('ocrOutput').value = '';
-
+  $('ocrStatus').textContent='Odczytuję tekst…';
   try {
-    const result = await Tesseract.recognize(file, 'pol+eng', {
-      logger: message => {
-        if (message.status) {
-          const percent = Math.round((message.progress || 0) * 100);
-          status.textContent = message.status + (percent ? ' — ' + percent + '%' : '');
-        }
-      }
-    });
-
-    $('ocrOutput').value = result.data.text || '';
-    status.textContent =
-      'Odczyt zakończony. Sprawdź tekst. Niebieskie kreskowanie trzeba zweryfikować i zaznaczyć w kalendarzu.';
+    const result=await Tesseract.recognize(file,'pol+eng');
+    $('ocrOutput').value=result.data.text || '';
+    $('ocrStatus').textContent='Gotowe. Sprawdź odczyt — OCR może pomylić tekst.';
   } catch (error) {
     console.error(error);
-    status.textContent = 'Nie udało się odczytać zdjęcia.';
+    $('ocrStatus').textContent='Nie udało się odczytać zdjęcia.';
   }
 });
+
+// Automatyczne stawki płacy minimalnej dla miesięcy ujętych w tabeli.
+function updateMinimumWage() {
+  const selected=$('calMonth').value;
+  const rates=[
+    {from:'2020-01',to:'2020-12',amount:2600},
+    {from:'2021-01',to:'2021-12',amount:2800},
+    {from:'2022-01',to:'2022-12',amount:3010},
+    {from:'2023-01',to:'2023-06',amount:3490},
+    {from:'2023-07',to:'2023-12',amount:3600},
+    {from:'2024-01',to:'2024-06',amount:4242},
+    {from:'2024-07',to:'2024-12',amount:4300},
+    {from:'2025-01',to:'2025-12',amount:4666},
+    {from:'2026-01',to:'2026-12',amount:4806},
+    {from:'2027-01',to:'2027-12',amount:4950}
+
+  ];
+  const found=rates.find(item=>selected>=item.from && selected<=item.to);
+
+  if (found) {
+    $('nightMinWage').value=found.amount;
+    $('minimumWageStatus').textContent='Uzupełniono automatycznie dla wybranego miesiąca.';
+  } else {
+    $('nightMinWage').value='';
+    $('minimumWageStatus').textContent='Brak stawki w tabeli dla tego miesiąca — wpisz oficjalną kwotę ręcznie.';
+  }
+}
+updateMinimumWage();
 </script>
 <script>
+// Dni pracy dla trybu „Stałe godziny od–do”
+// W tym trybie pole w HTML nie jest widoczne, więc dodajemy je automatycznie.
+if (!$('scheduleDays')) {
+  const daysLabel = document.createElement('label');
+  daysLabel.htmlFor = 'scheduleDays';
+  daysLabel.textContent = 'Dni pracy w miesiącu';
 
-function getMonthWorkdayHours() {
-  const [year, month] = $('calMonth').value.split('-').map(Number);
-  if (!year || !month) return 0;
+  const daysInput = document.createElement('input');
+  daysInput.id = 'scheduleDays';
+  daysInput.type = 'number';
+  daysInput.min = '0';
+  daysInput.max = '31';
+  daysInput.value = '21';
 
-  const holidays = typeof polishHolidaySet === 'function'
-    ? polishHolidaySet(year, month)
-    : new Set();
-
-  let workdays = 0;
-  const count = new Date(year, month, 0).getDate();
-
-  for (let day = 1; day <= count; day++) {
-    const weekday = new Date(year, month - 1, day).getDay();
-    if (weekday !== 0 && weekday !== 6 && !holidays.has(day)) {
-      workdays++;
-    }
-  }
-
-  return workdays * 8;
+  $('scheduleBox').append(daysLabel, daysInput);
 }
 
-function clockMinutes(value) {
-  const parts = value.split(':').map(Number);
-  return parts[0] * 60 + parts[1];
-}
+// Liczba minut pory nocnej przypadająca na zmianę.
+function getNightMinutes(start, end) {
+  const parseTime = value => {
+    const [hours, minutes] = value.split(':').map(Number);
+    return hours * 60 + minutes;
+  };
 
-function nightOverlapMinutes(shiftStart, shiftEnd) {
-  const nightStart = clockMinutes($('nightStart').value);
-  let nightEnd = clockMinutes($('nightEnd').value);
+  const nightStart = parseTime($('nightStart').value);
+  let nightEnd = parseTime($('nightEnd').value);
 
-  if (nightEnd === nightStart) return 0;
-  if (nightEnd < nightStart) nightEnd += 1440;
+  // Np. 22:00–06:00 przechodzi przez północ.
+  if (nightEnd <= nightStart) nightEnd += 1440;
 
-  let minutes = 0;
+  let total = 0;
 
-  // Sprawdza porę nocną w dniu zmiany i po obu stronach północy.
   [-1440, 0, 1440].forEach(offset => {
-    minutes += Math.max(
+    total += Math.max(
       0,
-      Math.min(shiftEnd, nightEnd + offset) -
-      Math.max(shiftStart, nightStart + offset)
+      Math.min(end, nightEnd + offset) -
+      Math.max(start, nightStart + offset)
     );
   });
 
-  return minutes;
+  return total;
 }
 
+// Zbiera płatne godziny, godziny nocne oraz liczbę zmian.
 function getWorkStats() {
   let hours = 0;
   let nightHours = 0;
   let shifts = 0;
+  const mode = $('timeMode').value;
 
-  if ($('timeMode').value === 'calendar') {
+  if (mode === 'calendar') {
     const prefix = $('calMonth').value + '-';
 
-    Object.keys(schedule).forEach(key => {
-      if (!key.startsWith(prefix)) return;
+    Object.keys(schedule).forEach(date => {
+      if (!date.startsWith(prefix)) return;
 
-      const shift = schedule[key];
-      const startParts = shift.start.split(':').map(Number);
-      const endParts = shift.end.split(':').map(Number);
+      const shift = schedule[date];
+      const [sh, sm] = shift.start.split(':').map(Number);
+      const [eh, em] = shift.end.split(':').map(Number);
 
-      const start = startParts[0] * 60 + startParts[1];
-      let end = endParts[0] * 60 + endParts[1];
-
+      const start = sh * 60 + sm;
+      let end = eh * 60 + em;
       if (end <= start) end += 1440;
 
-      const total = end - start;
-      const breakMinutes = Math.min(shift.breakMinutes || 0, total);
-      const paid = Math.max(0, total - breakMinutes);
+      const totalMinutes = end - start;
+      const breakMinutes = Math.min(
+        Number(shift.breakMinutes) || 0,
+        totalMinutes
+      );
+      const paidMinutes = Math.max(0, totalMinutes - breakMinutes);
 
-      hours += paid / 60;
+      hours += paidMinutes / 60;
       shifts++;
 
-      const nightMinutes = nightOverlapMinutes(start, end);
-      if (total > 0) {
-        nightHours += nightMinutes * (paid / total) / 60;
+      // Szacunek: przerwa odejmowana proporcjonalnie,
+      // bo kalkulator nie zna jej konkretnej pory.
+      const nightMinutes = getNightMinutes(start, end);
+      if (totalMinutes > 0) {
+        nightHours += nightMinutes * paidMinutes / totalMinutes / 60;
       }
     });
 
     return { hours, nightHours, shifts };
   }
 
-  if ($('timeMode').value === 'hours') {
+  if (mode === 'hours') {
     const days = num('workDays');
     return {
       hours: days * num('hpd'),
@@ -772,119 +926,157 @@ function getWorkStats() {
     };
   }
 
-  const startParts = $('startTime').value.split(':').map(Number);
-  const endParts = $('endTime').value.split(':').map(Number);
-
-  const start = startParts[0] * 60 + startParts[1];
-  let end = endParts[0] * 60 + endParts[1];
-
+  const [sh, sm] = $('startTime').value.split(':').map(Number);
+  const [eh, em] = $('endTime').value.split(':').map(Number);
+  const start = sh * 60 + sm;
+  let end = eh * 60 + em;
   if (end <= start) end += 1440;
 
-  const total = end - start;
-  const paid = Math.max(0, total - Math.min(num('unpaidBreak'), total));
-  const days = num('workDays');
-  const nightMinutes = nightOverlapMinutes(start, end);
+  const totalMinutes = end - start;
+  const paidMinutes = Math.max(
+    0,
+    totalMinutes - Math.min(num('unpaidBreak'), totalMinutes)
+  );
+  const days = num('scheduleDays');
+  const nightMinutes = getNightMinutes(start, end);
 
-  hours = paid / 60 * days;
-  nightHours = total > 0
-    ? nightMinutes * (paid / total) / 60 * days
+  hours = paidMinutes / 60 * days;
+  nightHours = totalMinutes > 0
+    ? nightMinutes * paidMinutes / totalMinutes / 60 * days
     : 0;
 
   return { hours, nightHours, shifts: days };
+}
+
+// Ustawowy wymiar do szacowania dodatku nocnego.
+function getMonthWorkdayHours() {
+  const [year, month] = $('calMonth').value.split('-').map(Number);
+  if (!year || !month) return 0;
+
+  const holidays = typeof polishHolidaySet === 'function'
+    ? polishHolidaySet(year, month)
+    : new Set();
+
+  let weekdays = 0;
+  const count = new Date(year, month, 0).getDate();
+
+  for (let day = 1; day <= count; day++) {
+    const weekday = new Date(year, month - 1, day).getDay();
+    if (weekday !== 0 && weekday !== 6 && !holidays.has(day)) {
+      weekdays++;
+    }
+  }
+
+  return weekdays * 8;
 }
 
 function calculatePay() {
   const hourly = $('rateType').value === 'hourly';
   const rate = num('rate');
   const stats = getWorkStats();
-
   const workDays = stats.shifts;
-  const hpd = workDays > 0 ? stats.hours / workDays : num('hpd');
-  const normHours = workDays * hpd;
-  const fullMonth = hourly ? rate * normHours : rate;
+  const averageHoursPerShift = workDays > 0 ? stats.hours / workDays : 0;
 
   const paidLeave = num('paidLeave');
   const unpaidLeave = num('unpaidLeave');
   const forceHours = num('forceHours');
   const sickDays = num('sickDays');
-  const sickWorkDays = Math.min(
-    workDays,
-    num('sickWorkDays')
-  );
+  const sickWorkDays = num('sickWorkDays');
   const sickRate = Number($('sickRate').value) || 0.8;
+
   const rows = [];
   let wage = 0;
 
-  if (!hourly) {
-    const sickDeduction = Math.min(rate, rate / 30 * sickDays);
-    const unpaidDeduction = normHours > 0
-      ? rate / normHours * unpaidLeave * hpd
-      : 0;
-    const forceDeduction = normHours > 0
-      ? rate / normHours * forceHours * 0.5
-      : 0;
+  if (hourly) {
+    const absentHours =
+      (unpaidLeave + sickWorkDays) * averageHoursPerShift;
 
-    wage = Math.max(
-      0,
-      rate - sickDeduction - unpaidDeduction - forceDeduction
-    );
-
-    rows.push(['Pensja zasadnicza', rate]);
-    if (sickDeduction > 0) rows.push(['Potrącenie za L4', -sickDeduction]);
-    if (unpaidDeduction > 0) rows.push(['Urlop bezpłatny', -unpaidDeduction]);
-    if (forceDeduction > 0) rows.push(['Siła wyższa — pomniejszenie', -forceDeduction]);
-  } else {
-    const workedDays = Math.max(
-      0,
-      workDays - paidLeave - unpaidLeave - sickWorkDays
-    );
-    const workHours = Math.max(0, workedDays * hpd - forceHours);
-    const workPay = workHours * rate;
-    const leavePay = paidLeave * hpd * rate;
-    const forcePay = forceHours * rate * 0.5;
+    const workedHours = Math.max(0, stats.hours - absentHours);
+    const workPay = workedHours * rate;
+    const leavePay = paidLeave * averageHoursPerShift * rate;
+    const forcePay = Math.min(forceHours, stats.hours) * rate * 0.5;
 
     wage = workPay + leavePay + forcePay;
 
     rows.push(['Wynagrodzenie za przepracowane godziny', workPay]);
-    if (leavePay > 0) rows.push(['Urlop wypoczynkowy', leavePay]);
+    if (leavePay > 0) rows.push(['Urlop wypoczynkowy — szacunek', leavePay]);
     if (forcePay > 0) rows.push(['Siła wyższa — 50%', forcePay]);
+  } else {
+    const fullMonthSalary = rate;
+    const scheduledHours = stats.hours || 0;
+
+    // Uproszczone potrącenie za urlop bezpłatny i siłę wyższą.
+    const unpaidDeduction = scheduledHours > 0
+      ? fullMonthSalary / scheduledHours *
+        unpaidLeave * averageHoursPerShift
+      : 0;
+
+    const forceDeduction = scheduledHours > 0
+      ? fullMonthSalary / scheduledHours *
+        Math.min(forceHours, scheduledHours) * 0.5
+      : 0;
+
+    // Przybliżone potrącenie za dni kalendarzowe L4.
+    const sickDeduction = Math.min(
+      fullMonthSalary,
+      fullMonthSalary / 30 * sickDays
+    );
+
+    wage = Math.max(
+      0,
+      fullMonthSalary - unpaidDeduction - forceDeduction - sickDeduction
+    );
+
+    rows.push(['Pensja miesięczna brutto', fullMonthSalary]);
+    if (unpaidDeduction > 0) {
+      rows.push(['Potrącenie za urlop bezpłatny — szacunek', -unpaidDeduction]);
+    }
+    if (forceDeduction > 0) {
+      rows.push(['Pomniejszenie za siłę wyższą — szacunek', -forceDeduction]);
+    }
+    if (sickDeduction > 0) {
+      rows.push(['Potrącenie za L4 — szacunek', -sickDeduction]);
+    }
   }
 
-  // Płaca minimalna wpisana w polu nightMinWage.
-  // Dodatek: minimum 20% stawki godzinowej liczonej od płacy minimalnej.
+  // Dodatek nocny: minimum 20% stawki godzinowej liczonej
+  // od płacy minimalnej i wymiaru czasu pracy danego miesiąca.
   const minimumWage = num('nightMinWage');
-  const nightNormHours = getMonthWorkdayHours();
-  const nightRate = nightNormHours > 0 && minimumWage > 0
-    ? minimumWage / nightNormHours * 0.20
+  const normHours = getMonthWorkdayHours();
+  const nightRate = minimumWage > 0 && normHours > 0
+    ? minimumWage / normHours * 0.20
     : 0;
- const nightPay = stats.nightHours * nightRate;
-$('nightBonus').value = nightPay.toFixed(2);
+  const nightPay = stats.nightHours * nightRate;
 
-const bonusBase = wage;
-const bonusInput = num('bonus');
-const bonus = $('bonusType').value === 'percent'
-  ? bonusBase * bonusInput / 100
-  : bonusInput;
+  $('nightBonus').value = nightPay.toFixed(2);
 
-if (nightPay > 0) {
-  rows.push([
-    'Dodatek nocny — ' + stats.nightHours.toFixed(2) + ' h',
-    nightPay
-  ]);
-}
+  if (nightPay > 0) {
+    rows.push([
+      'Dodatek nocny — ' + stats.nightHours.toFixed(2) + ' h',
+      nightPay
+    ]);
+  }
 
-if (bonus > 0) {
-  rows.push([
-    $('bonusType').value === 'percent'
-      ? 'Zwykła premia — ' + bonusInput + '%'
-      : 'Zwykła premia',
-    bonus
-  ]);
-}
+  // Zwykła premia: osobna od dodatku nocnego.
+  const bonusInput = num('bonus');
+  const bonusBase = wage;
+  const bonus = $('bonusType').value === 'percent'
+    ? bonusBase * bonusInput / 100
+    : bonusInput;
 
-wage += nightPay + bonus;
+  if (bonus > 0) {
+    rows.push([
+      $('bonusType').value === 'percent'
+        ? 'Zwykła premia — ' + bonusInput + '%'
+        : 'Zwykła premia',
+      bonus
+    ]);
+  }
 
-  // Podstawa L4 jest tu przybliżona, tak jak w przekazanym przykładzie.
+  wage += nightPay + bonus;
+
+  // Uproszczony szacunek wynagrodzenia chorobowego.
+  const fullMonth = hourly ? rate * stats.hours : rate;
   const sickPay = sickDays > 0
     ? fullMonth * 0.8629 / 30 * sickRate * sickDays
     : 0;
@@ -894,6 +1086,9 @@ wage += nightPay + bonus;
   }
 
   const gross = wage + sickPay;
+
+  // Składki społeczne pracownika, orientacyjnie od wynagrodzenia,
+  // bez świadczenia chorobowego.
   const pension = wage * 0.0976;
   const disability = wage * 0.015;
   const sicknessInsurance = wage * 0.0245;
@@ -913,55 +1108,65 @@ wage += nightPay + bonus;
   }
 
   const net = Math.max(0, gross - zus - health - tax);
-  const tableRow = (label, value, bold = false) =>
+  const moneyRow = (label, value, bold = false) =>
     '<tr' + (bold ? ' style="font-weight:700"' : '') + '><td>' +
     label + '</td><td>' + money(value) + '</td></tr>';
 
-  let table = '<tbody>';
-  table += tableRow('Składniki wynagrodzenia', 0, true);
-
+  let html = '<tbody>';
   rows.forEach(row => {
-    table += tableRow(row[0], row[1]);
+    html += moneyRow(row[0], row[1]);
   });
-
-  table += tableRow('Razem brutto', gross, true);
-  table += tableRow('Emerytalna 9,76%', -pension);
-  table += tableRow('Rentowa 1,5%', -disability);
-  table += tableRow('Chorobowa 2,45%', -sicknessInsurance);
-  table += tableRow('Zdrowotna 9%', -health);
-  table += tableRow(
+  html += moneyRow('Razem brutto', gross, true);
+  html += moneyRow('Emerytalna 9,76%', -pension);
+  html += moneyRow('Rentowa 1,5%', -disability);
+  html += moneyRow('Chorobowa 2,45%', -sicknessInsurance);
+  html += moneyRow('Zdrowotna 9%', -health);
+  html += moneyRow(
     $('under26').checked
-      ? 'PIT — zwolnienie dla osoby poniżej 26 lat'
-      : 'Zaliczka PIT — podstawa ' + taxBase + ' zł',
+      ? 'PIT — zaznaczono ulgę dla osób poniżej 26 lat'
+      : 'Zaliczka PIT — szacunek',
     -tax
   );
-  table += tableRow('Szacunkowo netto', net, true);
-  table += '</tbody>';
+  html += moneyRow('Szacunkowo netto', net, true);
+  html += '</tbody>';
 
   $('netResult').textContent = money(net);
-  $('resultTable').innerHTML = table;
+  $('resultTable').innerHTML = html;
 
   const warnings = [];
-  if (workDays === 0) warnings.push('Nie ma zmian w wybranym miesiącu.');
+  if (workDays === 0) warnings.push('Brak dni pracy lub zmian w wybranym trybie.');
   if (stats.nightHours > 0 && minimumWage === 0) {
-    warnings.push('Wpisz płacę minimalną w polu dodatku nocnego.');
+    warnings.push('Nie wpisano płacy minimalnej, więc dodatek nocny wynosi 0 zł.');
   }
   if (sickWorkDays > sickDays) {
-    warnings.push('Robocze dni L4 nie mogą być większe niż kalendarzowe dni L4.');
+    warnings.push('Dni robocze L4 nie mogą przekraczać dni kalendarzowych L4.');
   }
 
   $('warning').style.display = warnings.length ? 'block' : 'none';
   $('warning').textContent = warnings.join(' ');
 
-  if (gross > 0 && net < 3000) $('hungerModal').classList.add('show');
-  else if (net > 5000) $('richModal').classList.add('show');
+  if (gross > 0 && net < 3000) {
+    $('hungerModal').classList.add('show');
+  } else if (net > 5000) {
+    $('richModal').classList.add('show');
+  }
 }
 
+$('calculateButton').addEventListener('click', () => {
+  try {
+    calculatePay();
+  } catch (error) {
+    console.error(error);
+    $('warning').style.display = 'block';
+    $('warning').textContent =
+      'Błąd obliczeń. Otwórz konsolę przeglądarki (F12 → Console), aby zobaczyć szczegóły.';
+  }
+});
 
-$('calculateButton').addEventListener('click', calculatePay);
-
-// Alert „Będziesz głodować?”
-$('hungerYes').addEventListener('click', () => $('hungerModal').classList.remove('show'));
+// Alert o niskiej wypłacie.
+$('hungerYes').addEventListener('click', () => {
+  $('hungerModal').classList.remove('show');
+});
 $('hungerNo').addEventListener('click', () => {
   $('hungerMessage').textContent = 'To zapierdalaj do roboty!';
   $('hungerChoices').style.display = 'none';
@@ -974,7 +1179,7 @@ $('closeHunger').addEventListener('click', () => {
   $('closeHunger').style.display = 'none';
 });
 
-// Alert przy wypłacie powyżej 5000 zł
+// Alert o wysokiej wypłacie.
 $('richYes').addEventListener('click', () => {
   $('richMessage').textContent = 'Dzięki! 🍻';
   $('richChoices').style.display = 'none';
@@ -982,353 +1187,21 @@ $('richYes').addEventListener('click', () => {
 });
 $('closeRich').addEventListener('click', () => {
   $('richModal').classList.remove('show');
-  $('richMessage').textContent = 'Jesteś bogaty/ta! Stawiasz flaszkę twórcy kalkulatora?';
+  $('richMessage').textContent =
+    'Jesteś bogaty/ta! Stawiasz flaszkę twórcy kalkulatora?';
   $('richChoices').style.display = '';
   $('closeRich').style.display = 'none';
 });
 $('richNo').addEventListener('click', () => {
   $('richModal').classList.remove('show');
-  $('rickFrame').src = 'https://www.youtube.com/embed/Aq5WXmQQooo?autoplay=1';
+  $('rickFrame').src =
+    'https://www.youtube.com/embed/Aq5WXmQQooo?autoplay=1';
   $('rickModal').classList.add('show');
 });
 $('closeRick').addEventListener('click', () => {
   $('rickFrame').src = '';
   $('rickModal').classList.remove('show');
 });
-
-// Zamykanie okien klawiszem Esc
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') {
-    document.querySelectorAll('.modal').forEach(modal => modal.classList.remove('show'));
-    $('rickFrame').src = '';
-    $('rickModal').classList.remove('show');
-  }
-});
 </script>
-  <script>
-let sourceImageCanvas = document.createElement('canvas');
-let sourceImageContext = sourceImageCanvas.getContext('2d', { willReadFrequently:true });
-let imageSelection = null;
-let dragStart = null;
-let loadedImage = null;
-
-const visibleCanvas = document.getElementById('imageCanvas');
-const visibleContext = visibleCanvas.getContext('2d');
-
-function canvasPoint(event) {
-  const rect = visibleCanvas.getBoundingClientRect();
-  return {
-    x: (event.clientX - rect.left) * visibleCanvas.width / rect.width,
-    y: (event.clientY - rect.top) * visibleCanvas.height / rect.height
-  };
-}
-
-function drawImagePreview(selection) {
-  if (!loadedImage) return;
-  visibleContext.clearRect(0, 0, visibleCanvas.width, visibleCanvas.height);
-  visibleContext.drawImage(loadedImage, 0, 0);
-
-  if (selection) {
-    const x = Math.min(selection.x1, selection.x2);
-    const y = Math.min(selection.y1, selection.y2);
-    const w = Math.abs(selection.x2 - selection.x1);
-    const h = Math.abs(selection.y2 - selection.y1);
-    visibleContext.fillStyle = 'rgba(79,70,229,.15)';
-    visibleContext.fillRect(x, y, w, h);
-    visibleContext.strokeStyle = '#4f46e5';
-    visibleContext.lineWidth = Math.max(3, visibleCanvas.width / 300);
-    visibleContext.strokeRect(x, y, w, h);
-  }
-}
-
-document.getElementById('scheduleImage').addEventListener('change', event => {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  const image = new Image();
-  image.onload = () => {
-    loadedImage = image;
-    visibleCanvas.width = image.naturalWidth;
-    visibleCanvas.height = image.naturalHeight;
-    sourceImageCanvas.width = image.naturalWidth;
-    sourceImageCanvas.height = image.naturalHeight;
-    sourceImageContext.drawImage(image, 0, 0);
-    imageSelection = null;
-    drawImagePreview(null);
-    document.getElementById('imageDetectStatus').textContent =
-      'Zaznacz prostokątem same komórki dat w kalendarzu.';
-    URL.revokeObjectURL(image.src);
-  };
-  image.src = URL.createObjectURL(file);
-});
-
-visibleCanvas.addEventListener('pointerdown', event => {
-  if (!loadedImage) return;
-  dragStart = canvasPoint(event);
-  imageSelection = {
-    x1:dragStart.x, y1:dragStart.y,
-    x2:dragStart.x, y2:dragStart.y
-  };
-  visibleCanvas.setPointerCapture(event.pointerId);
-  drawImagePreview(imageSelection);
-});
-
-visibleCanvas.addEventListener('pointermove', event => {
-  if (!dragStart || !loadedImage) return;
-  const point = canvasPoint(event);
-  imageSelection.x2 = point.x;
-  imageSelection.y2 = point.y;
-  drawImagePreview(imageSelection);
-});
-
-visibleCanvas.addEventListener('pointerup', event => {
-  if (!dragStart || !loadedImage) return;
-  const point = canvasPoint(event);
-  imageSelection.x2 = point.x;
-  imageSelection.y2 = point.y;
-  dragStart = null;
-  drawImagePreview(imageSelection);
-});
-
-function easterDate(year) {
-  const a=year%19, b=Math.floor(year/100), c=year%100;
-  const d=Math.floor(b/4), e=b%4, f=Math.floor((b+8)/25);
-  const g=Math.floor((b-f+1)/3), h=(19*a+b-d-g+15)%30;
-  const i=Math.floor(c/4), k=c%4;
-  const l=(32+2*e+2*i-h-k)%7, m=Math.floor((a+11*h+22*l)/451);
-  const month=Math.floor((h+l-7*m+114)/31);
-  const day=((h+l-7*m+114)%31)+1;
-  return new Date(year, month-1, day);
-}
-
-function polishHolidaySet(year, month) {
-  const dates = new Set();
-  const add = date => {
-    if (date.getMonth() === month-1) dates.add(date.getDate());
-  };
-
-  [[1,1],[1,6],[5,1],[5,3],[8,15],[11,1],[11,11],
-   [12,24],[12,25],[12,26]].forEach(([m,d]) => {
-    if (m === month && (m !== 12 || d !== 24 || year >= 2025)) dates.add(d);
-  });
-
-  const easter = easterDate(year);
-  [1,49,60].forEach(offset => {
-    const date = new Date(easter);
-    date.setDate(date.getDate()+offset);
-    add(date);
-  });
-  return dates;
-}
-
-function isPolishHoliday(year, month, day) {
-  return polishHolidaySet(year, month).has(day);
-}
-
-document.getElementById('detectSchedule').addEventListener('click', () => {
-  const status = document.getElementById('imageDetectStatus');
-  const monthValue = document.getElementById('calMonth').value;
-  const until = document.getElementById('firstShiftUntil').value;
-
-  if (!loadedImage || !imageSelection) {
-    status.textContent = 'Najpierw wczytaj zdjęcie i zaznacz obszar komórek dat.';
-    return;
-  }
-  if (!monthValue) {
-    status.textContent = 'Wybierz miesiąc grafiku.';
-    return;
-  }
-  if (!until || until.slice(0,7) !== monthValue) {
-    status.textContent = 'Ustaw datę końcową pierwszego rodzaju zmiany w tym samym miesiącu.';
-    return;
-  }
-
-  const [year, month] = monthValue.split('-').map(Number);
-  const cutoff = Number(until.slice(8,10));
-  const firstType = document.getElementById('firstShiftType').value;
-  const breakMinutes = Math.max(0, Number(document.getElementById('patternBreak').value) || 0);
-  const rows = Number(document.getElementById('imageRows').value);
-
-  const x = Math.min(imageSelection.x1, imageSelection.x2);
-  const y = Math.min(imageSelection.y1, imageSelection.y2);
-  const width = Math.abs(imageSelection.x2-imageSelection.x1);
-  const height = Math.abs(imageSelection.y2-imageSelection.y1);
-
-  if (width < 100 || height < 100) {
-    status.textContent = 'Zaznacz większy obszar obejmujący całą siatkę dat.';
-    return;
-  }
-
-  const cellWidth = width / 7;
-  const cellHeight = height / rows;
-  const firstWeekday = new Date(year, month-1, 1).getDay(); // Amazon: niedziela jako pierwsza
-  const daysInMonth = new Date(year, month, 0).getDate();
-
-  let detected = [];
-  let debugCells = [];
-
-  for (let index = 0; index < rows*7; index++) {
-    const row = Math.floor(index/7);
-    const col = index%7;
-    const day = index - firstWeekday + 1;
-    if (day < 1 || day > daysInMonth) continue;
-
-    const left = Math.floor(x + col*cellWidth + cellWidth*.18);
-    const top = Math.floor(y + row*cellHeight + cellHeight*.18);
-    const right = Math.floor(x + (col+1)*cellWidth - cellWidth*.18);
-    const bottom = Math.floor(y + (row+1)*cellHeight - cellHeight*.18);
-
-    const pixels = sourceImageContext.getImageData(
-      left, top, Math.max(1,right-left), Math.max(1,bottom-top)
-    ).data;
-
-    let blue = 0, sampled = 0;
-    for (let p=0; p<pixels.length; p+=16) {
-      const r=pixels[p], g=pixels[p+1], b=pixels[p+2];
-      if (b > r+12 && g > r+5 && b > 130 && r > 100) blue++;
-      sampled++;
-    }
-
-    const ratio = sampled ? blue/sampled : 0;
-    debugCells.push({day,ratio});
-    if (ratio > 0.12) detected.push(day);
-  }
-
-  const prefix = monthValue + '-';
-  Object.keys(schedule).forEach(key => {
-    if (key.startsWith(prefix)) delete schedule[key];
-  });
-
-  detected.forEach(day => {
-    const type = day <= cutoff
-      ? firstType
-      : (firstType === 'night' ? 'day' : 'night');
-    const shift = shiftDetails(type, breakMinutes);
-    schedule[dateKey(year,month,day)] = shift;
-  });
-
-  renderCalendar();
-
-  const holidays = [...polishHolidaySet(year,month)].sort((a,b)=>a-b);
-  status.textContent =
-    'Wykryto zaplanowane dni: ' + (detected.length ? detected.join(', ') : 'brak') +
-    '. Pozostałe dni w miesiącu nie zostały dodane jako zmiany.' +
-    (holidays.length ? ' Święta ustawowe w tym miesiącu: ' + holidays.join(', ') + '.' : '') +
-    ' Sprawdź wynik — wykrywanie koloru może wymagać poprawnego zaznaczenia siatki.';
-});
-</script>
-<script>
-window.addEventListener('load', () => {
-  const monthInput = document.getElementById('calMonth');
-  const grid = document.getElementById('calGrid');
-
-  if (!monthInput || !grid) {
-    console.error('Brakuje elementu calMonth albo calGrid w HTML.');
-    return;
-  }
-
-  if (!monthInput.value) {
-    const now = new Date();
-    monthInput.value =
-      now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-  }
-
-  grid.style.display = 'grid';
-
-  try {
-    if (typeof renderCalendar === 'function') {
-      renderCalendar();
-    } else {
-      console.error('Nie znaleziono funkcji renderCalendar().');
-    }
-  } catch (error) {
-    console.error('Błąd podczas rysowania kalendarza:', error);
-  }
-});
-</script>
-<script>
-(() => {
-  const monthPicker = document.getElementById('monthPicker');
-  const yearPicker = document.getElementById('yearPicker');
-  const hiddenMonth = document.getElementById('calMonth');
-
-  // Zakres lat do wyboru — można zmienić wartości 2020 i 2040.
-  for (let year = 2020; year <= 2040; year++) {
-    const option = document.createElement('option');
-    option.value = String(year);
-    option.textContent = String(year);
-    yearPicker.appendChild(option);
-  }
-
-  const now = new Date();
-  const initialValue = hiddenMonth.value ||
-    now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-
-  const parts = initialValue.split('-');
-  yearPicker.value = parts[0];
-  monthPicker.value = String(Number(parts[1]));
-
-  function updateSelectedMonth() {
-    hiddenMonth.value =
-      yearPicker.value + '-' + String(monthPicker.value).padStart(2, '0');
-
-    // Uruchamia istniejące odświeżanie kalendarza i grafiku.
-    hiddenMonth.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-
-  monthPicker.addEventListener('change', updateSelectedMonth);
-  yearPicker.addEventListener('change', updateSelectedMonth);
-})();
-</script>
-<script>
-(() => {
-  const monthPicker = document.getElementById('monthPicker');
-  const yearPicker = document.getElementById('yearPicker');
-  const wageInput = document.getElementById('nightMinWage');
-  const status = document.getElementById('minimumWageStatus');
-
-  // Stawki miesięczne brutto w Polsce.
-  // Lata 2023 i 2024 mają różne stawki zależnie od miesiąca.
-  const rates = [
-    { from: '2020-01', to: '2020-12', amount: 2600 },
-    { from: '2021-01', to: '2021-12', amount: 2800 },
-    { from: '2022-01', to: '2022-12', amount: 3010 },
-    { from: '2023-01', to: '2023-06', amount: 3490 },
-    { from: '2023-07', to: '2023-12', amount: 3600 },
-    { from: '2024-01', to: '2024-06', amount: 4242 },
-    { from: '2024-07', to: '2024-12', amount: 4300 },
-    { from: '2025-01', to: '2025-12', amount: 4666 },
-    { from: '2026-01', to: '2026-12', amount: 4806 }
-  ];
-
-  function updateMinimumWage() {
-    const year = yearPicker.value;
-    const month = String(monthPicker.value).padStart(2, '0');
-    const selected = year + '-' + month;
-
-    const entry = rates.find(rate =>
-      selected >= rate.from && selected <= rate.to
-    );
-
-    if (entry) {
-      wageInput.value = entry.amount;
-      status.textContent =
-        'Uzupełniono automatycznie: ' +
-        entry.amount.toLocaleString('pl-PL') +
-        ' zł brutto dla wybranego miesiąca.';
-    } else {
-      wageInput.value = '';
-      status.textContent =
-        'Brak stawki w tabeli dla tego miesiąca. Wpisz oficjalną płacę minimalną ręcznie.';
-    }
-  }
-
-  monthPicker.addEventListener('change', updateMinimumWage);
-  yearPicker.addEventListener('change', updateMinimumWage);
-
-  updateMinimumWage();
-})();
-</script>
-
 </body>
 </html>
