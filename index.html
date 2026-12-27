@@ -1052,6 +1052,35 @@ document.getElementById('detectSchedule').addEventListener('click', () => {
     ' Sprawdź wynik — wykrywanie koloru może wymagać poprawnego zaznaczenia siatki.';
 });
 </script>
+<script>
+window.addEventListener('load', () => {
+  const monthInput = document.getElementById('calMonth');
+  const grid = document.getElementById('calGrid');
+
+  if (!monthInput || !grid) {
+    console.error('Brakuje elementu calMonth albo calGrid w HTML.');
+    return;
+  }
+
+  if (!monthInput.value) {
+    const now = new Date();
+    monthInput.value =
+      now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  }
+
+  grid.style.display = 'grid';
+
+  try {
+    if (typeof renderCalendar === 'function') {
+      renderCalendar();
+    } else {
+      console.error('Nie znaleziono funkcji renderCalendar().');
+    }
+  } catch (error) {
+    console.error('Błąd podczas rysowania kalendarza:', error);
+  }
+});
+</script>
 
 </body>
 </html>
