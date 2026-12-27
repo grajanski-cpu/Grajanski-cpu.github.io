@@ -317,6 +317,13 @@ details h3:first-of-type{margin-top:8px}
       pola dat. Niebieskie kreskowanie oznacza zaplanowaną zmianę. Sprawdź wykryte dni.
     </div>
     <button class="secondary" type="button" id="detectSchedule">Wykryj dni pracy ze zdjęcia</button>
+    <div class="check">
+  <input id="dropLastNightDate" type="checkbox">
+  <label for="dropLastNightDate">
+    Pomiń ostatni wykryty dzień w zakresie nocek — może oznaczać tylko odbicie wyjścia
+  </label>
+</div>
+
     <div class="hint" id="imageDetectStatus"></div>
 
     <button class="secondary" type="button" id="readScheduleImage">Odczytaj tekst ze zdjęcia</button>
@@ -952,11 +959,28 @@ if (solidBlue || paleBlue) blue++
   if (sampled && blue / sampled > 0.08) detected.push(day);
 
   }
+  let skippedLastNightDate = false;
+
+if (
+  $('dropLastNightDate').checked &&
+  firstType === 'night' &&
+  detected.length > 0
+) {
+  const lastDetectedDay = Math.max(...detected);
+
+  // Pomijamy ostatnią datę tylko wtedy, gdy według ustawionego zakresu
+  // nadal powinna być nocką.
+  if (lastDetectedDay <= cutoff) {
+    detected.splice(detected.indexOf(lastDetectedDay), 1);
+    skippedLastNightDate = true;
+  }
+}
 
   const prefix=monthValue+'-';
   Object.keys(schedule).forEach(key => {
     if (key.startsWith(prefix)) delete schedule[key];
   });
+  
 
   detected.forEach(day => {
     const type=day<=cutoff
@@ -970,7 +994,12 @@ if (solidBlue || paleBlue) blue++
   $('imageDetectStatus').textContent =
     'Wykryte dni pracy: '+(detected.length?detected.join(', '):'brak')+
     '. Święta ustawowe w miesiącu: '+(holidays.length?holidays.join(', '):'brak')+
+    (skippedLastNightDate
+  ? ' Ostatni dzień zakresu nocek pominięto zgodnie z zaznaczoną opcją.'
+  : '')
+
     '. Sprawdź kalendarz — wykrywanie koloru może się pomylić.';
+  
 });
 
 // OCR odczytuje tekst, nie znaczenie kolorów.
