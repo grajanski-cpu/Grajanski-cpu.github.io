@@ -65,7 +65,8 @@ td{padding:6px 2px;border-bottom:1px solid var(--border)}td:last-child{text-alig
 #rickClose,#rickLink{position:absolute;z-index:1;border:0;border-radius:8px;padding:8px 14px;font-size:.95rem;cursor:pointer;text-decoration:none}
 #rickClose{top:12px;right:12px;background:#fff;color:#000}
 #rickLink{bottom:16px;left:50%;transform:translateX(-50%);background:#ff0000;color:#fff}
-
+textarea{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--input);color:var(--text);font:inherit;resize:vertical}
+#analyzeSchedule{margin-top:10px;padding:9px 12px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -130,6 +131,37 @@ td{padding:6px 2px;border-bottom:1px solid var(--border)}td:last-child{text-alig
 <label for="amazonCsv">Wczytaj grafik z pliku CSV</label>
 <input type="file" id="amazonCsv" accept=".csv,text/csv">
 <div class="hint">Plik powinien zawierać kolumny: date, start, end. Opcjonalnie: break (przerwa w minutach).</div>
+<details>
+  <summary>📷 Wczytaj grafik ze zrzutu ekranu</summary>
+
+  <div class="row">
+    <div>
+      <label for="aiFrom">Zakres od</label>
+      <input type="date" id="aiFrom">
+    </div>
+    <div>
+      <label for="aiTo">Zakres do</label>
+      <input type="date" id="aiTo">
+    </div>
+  </div>
+
+  <label for="aiImage">Zrzut ekranu grafiku</label>
+  <input type="file" id="aiImage" accept="image/*">
+
+  <label for="aiPrompt">Instrukcja analizy</label>
+  <textarea id="aiPrompt" rows="12">Przeanalizuj załączony zrzut ekranu grafiku i przygotuj na jego podstawie zmiany.
+
+Odczytaj legendę, kolory, symbole, dni tygodnia i godziny ze zrzutu. Nie zakładaj z góry, w jakie dni ani na jakie zmiany pracuję. Nie wymyślaj godzin ani przerw. Jeśli ważne informacje są nieczytelne lub brakuje godzin albo informacji o niepłatnej przerwie, zwróć pytania zamiast tworzyć CSV.
+
+Uwzględnij tylko daty z podanego zakresu. Dla zmiany nocnej użyj daty jej rozpoczęcia; nie dodawaj osobnego wiersza za dzień, w którym zmiana się kończy. Nie usuwaj pojedynczych zmian.
+
+Jeśli grafik da się odczytać bez niejasności, zwróć wyłącznie CSV w bloku kodu oznaczonym csv, z nagłówkami dokładnie: date,start,end,break. Użyj przecinków, dat RRRR-MM-DD, godzin HH:MM i przerwy niepłatnej w minutach. Każdą zmianę zapisz w osobnym wierszu i posortuj według daty rozpoczęcia.</textarea>
+
+  <button type="button" id="analyzeSchedule">Przeanalizuj i wczytaj grafik</button>
+  <div class="hint" id="aiStatus">
+    Analiza wymaga skonfigurowanego endpointu serwerowego.
+  </div>
+</details>
 <div class="cal" id="cal"></div>
 <div class="info" id="calSelInfo"></div>
 <div class="btns">
@@ -692,6 +724,113 @@ $('amazonCsv').addEventListener('change', async event => {
   }
 
   event.target.value = '';
+});
+$('analyzeSchedule').addEventListener('click', async () => {
+  const image = $('aiImage').files[0];
+  const from = $('aiFrom').value;
+  const to = $('aiTo').value;
+  const status = $('aiStatus');
+
+  if (!image) {
+    status.textContent = 'Najpierw wybierz zrzut ekranu.';
+    return;
+  }
+  if (!from || !to || from > to) {
+    status.textContent = 'Wpisz poprawny zakres dat.';
+    return;
+  }
+
+  const prompt = $('aiPrompt').value
+    + '\n\nZAKRES DAT DO UWZGLĘDNIENIA: od ' + from + ' do ' + to + '.'
+    + '\nZwróć CSV z nagłówkiem date,start,end,break. Jeśli nie da się pewnie odczytać danych, zwróć pytania zamiast CSV.';
+
+  const form = new FormData();
+  form.append('image', image);
+  form.append('prompt', prompt);
+
+  status.textContent = 'Analizuję obraz…';
+
+  try {
+    const response = await fetch('/api/analyze-schedule', {
+      method: 'POST',
+      body: form
+    });
+
+    if (!response.ok) {
+      throw new Error('Serwer zwrócił błąd HTTP ' + response.status);
+    }
+
+    const data = await response.json();
+    const result = String(data.csv || data.text || '').trim();
+
+    if (!result) {
+      status.textContent = data.message || 'Nie otrzymano wyniku analizy. Sprawdź, czy grafik jest czytelny.';
+      return;
+    }
+
+    // Wyciągnij CSV z bloku ```csv ... ```, jeśli endpoint zwrócił blok kodu.
+    const block = result.match(/```csv\s*([\s\S]*?)```/i);
+    const csv = (block ? block[1] : result).trim();
+    const lines = csv.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+
+    if (lines.length < 2 || !/^date\s*,\s*start\s*,\s*end\s*,\s*break$/i.test(lines[0])) {
+      status.textContent = 'Analiza nie zwróciła CSV. Odpowiedź: ' + result;
+      return;
+    }
+
+    const minDate = new Date(from + 'T00:00:00');
+    const maxDate = new Date(to + 'T00:00:00');
+    const imported = [];
+    const errors = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const cells = lines[i].split(',').map(x => x.trim().replace(/^"|"$/g, ''));
+      const [date, start, end, breakText] = cells;
+
+      if (!date || !start || !end || breakText === undefined ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+          !/^\d{2}:\d{2}$/.test(start) ||
+          !/^\d{2}:\d{2}$/.test(end) ||
+          !/^\d+$/.test(breakText)) {
+        errors.push(i + 1);
+        continue;
+      }
+
+      const dateObj = new Date(date + 'T00:00:00');
+      if (dateObj < minDate || dateObj > maxDate) {
+        errors.push(i + 1);
+        continue;
+      }
+
+      const [year, month, day] = date.split('-').map(Number);
+      sched[key(year, month, day)] = {
+        s: start,
+        e: end,
+        b: Number(breakText)
+      };
+      imported.push({ year, month });
+    }
+
+    if (!imported.length) {
+      status.textContent = 'Nie znaleziono poprawnych zmian w podanym zakresie.';
+      return;
+    }
+
+    // Kalendarz aplikacji pokazuje jeden miesiąc naraz.
+    const first = imported[0];
+    $('calMonth').value = first.year + '-' + String(first.month).padStart(2, '0');
+
+    renderCal();
+    sync();
+
+    status.textContent = 'Wczytano zmian: ' + imported.length +
+      (errors.length ? '. Pominięto wiersze: ' + errors.join(', ') : '') +
+      '. Sprawdź grafik w kalendarzu przed wyliczeniem wypłaty.';
+  } catch (error) {
+    console.error(error);
+    status.textContent =
+      'Nie udało się połączyć z /api/analyze-schedule. Endpoint serwerowy nie jest jeszcze skonfigurowany albo wystąpił błąd.';
+  }
 });
 
 </script>
