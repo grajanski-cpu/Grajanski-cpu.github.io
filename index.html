@@ -126,8 +126,26 @@ td:last-child{text-align:right;white-space:nowrap}
   <option value="schedule">Stałe godziny od–do</option>
 </select>
 
-<label for="calMonth">Miesiąc grafiku</label>
-<input id="calMonth" type="month">
+<label>Wybierz miesiąc i rok grafiku</label>
+<div class="row">
+  <select id="monthPicker" aria-label="Miesiąc">
+    <option value="1">Styczeń</option>
+    <option value="2">Luty</option>
+    <option value="3">Marzec</option>
+    <option value="4">Kwiecień</option>
+    <option value="5">Maj</option>
+    <option value="6">Czerwiec</option>
+    <option value="7">Lipiec</option>
+    <option value="8">Sierpień</option>
+    <option value="9">Wrzesień</option>
+    <option value="10">Październik</option>
+    <option value="11">Listopad</option>
+    <option value="12">Grudzień</option>
+  </select>
+  <select id="yearPicker" aria-label="Rok"></select>
+</div>
+<input id="calMonth" type="hidden">
+
 
 <div id="hoursBox" style="display:none">
   <label for="workDays">Dni pracy w miesiącu</label>
@@ -1156,6 +1174,40 @@ window.addEventListener('load', () => {
     console.error('Błąd podczas rysowania kalendarza:', error);
   }
 });
+</script>
+<script>
+(() => {
+  const monthPicker = document.getElementById('monthPicker');
+  const yearPicker = document.getElementById('yearPicker');
+  const hiddenMonth = document.getElementById('calMonth');
+
+  // Zakres lat do wyboru — można zmienić wartości 2020 i 2040.
+  for (let year = 2020; year <= 2040; year++) {
+    const option = document.createElement('option');
+    option.value = String(year);
+    option.textContent = String(year);
+    yearPicker.appendChild(option);
+  }
+
+  const now = new Date();
+  const initialValue = hiddenMonth.value ||
+    now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+
+  const parts = initialValue.split('-');
+  yearPicker.value = parts[0];
+  monthPicker.value = String(Number(parts[1]));
+
+  function updateSelectedMonth() {
+    hiddenMonth.value =
+      yearPicker.value + '-' + String(monthPicker.value).padStart(2, '0');
+
+    // Uruchamia istniejące odświeżanie kalendarza i grafiku.
+    hiddenMonth.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  monthPicker.addEventListener('change', updateSelectedMonth);
+  yearPicker.addEventListener('change', updateSelectedMonth);
+})();
 </script>
 
 </body>
