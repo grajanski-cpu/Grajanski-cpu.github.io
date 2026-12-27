@@ -959,22 +959,25 @@ if (solidBlue || paleBlue) blue++
   if (sampled && blue / sampled > 0.08) detected.push(day);
 
   }
-  let skippedLastNightDate = false;
+let skippedLastNightDate = false;
 
 if (
   $('dropLastNightDate').checked &&
   firstType === 'night' &&
-  detected.length > 0
+  cutoff < daysInMonth
 ) {
-  const lastDetectedDay = Math.max(...detected);
+  // Pomija dzień po ostatniej nocce, jeśli wykrywacz zaznaczył go
+  // jako osobny dzień pracy — np. piątkowe odbicie po czwartkowej nocce.
+  const punchOutDate = cutoff + 1;
+  const index = detected.indexOf(punchOutDate);
 
-  // Pomijamy ostatnią datę tylko wtedy, gdy według ustawionego zakresu
-  // nadal powinna być nocką.
-  if (lastDetectedDay <= cutoff) {
-    detected.splice(detected.indexOf(lastDetectedDay), 1);
+  if (index !== -1) {
+    detected.splice(index, 1);
     skippedLastNightDate = true;
   }
 }
+
+
 
   const prefix=monthValue+'-';
   Object.keys(schedule).forEach(key => {
