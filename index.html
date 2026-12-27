@@ -268,6 +268,9 @@ details h3:first-of-type{margin-top:8px}
     </select>
     <label for="firstShiftUntil">Ten rodzaj zmiany trwa do (włącznie)</label>
     <input id="firstShiftUntil" type="date">
+    <label for="patternBreak">Niepłatna przerwa dla przypisywanych zmian (min)</label>
+    <input id="patternBreak" type="number" value="30" min="0" step="5">
+
     <button class="primary" type="button" id="applyShiftPattern">Przypisz zmiany</button>
     <div class="hint" id="patternStatus">
       Zmieni typ już dodanych dni pracy; nie doda zmian w dniach wolnych.
