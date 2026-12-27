@@ -118,6 +118,8 @@ details[open]{
   .row{gap:8px}
   .resultValue strong{font-size:1.8rem}
 }
+details h3{font-size:.95rem;margin:18px 0 6px}
+details h3:first-of-type{margin-top:8px}
 
 </style>
 </head>
@@ -276,18 +278,25 @@ details[open]{
 </div>
 
 <details>
-  <summary>🏖️ Urlopy i siła wyższa</summary>
+  <summary>➕ Nieobecności i dodatki (opcjonalnie)</summary>
+
+  <h3>Urlopy i siła wyższa</h3>
   <div class="row">
-    <div><label for="paidLeave">Urlop wypoczynkowy (dni)</label><input id="paidLeave" type="number" value="0" min="0"></div>
-    <div><label for="unpaidLeave">Urlop bezpłatny (dni)</label><input id="unpaidLeave" type="number" value="0" min="0"></div>
+    <div>
+      <label for="paidLeave">Urlop wypoczynkowy (dni)</label>
+      <input id="paidLeave" type="number" value="0" min="0">
+    </div>
+    <div>
+      <label for="unpaidLeave">Urlop bezpłatny (dni)</label>
+      <input id="unpaidLeave" type="number" value="0" min="0">
+    </div>
   </div>
+
   <label for="forceHours">Siła wyższa — wykorzystane godziny</label>
   <input id="forceHours" type="number" value="0" min="0" step="0.5">
-  <div class="hint">W kalkulatorze przyjęto 50% wynagrodzenia za czas siły wyższej. Sprawdź właściwy limit dla swojego etatu.</div>
-</details>
+  <div class="hint">Wpisz 0, jeśli nie korzystałeś z tego zwolnienia.</div>
 
-<details>
-  <summary>🤒 L4</summary>
+  <h3>L4</h3>
   <div class="row">
     <div>
       <label for="sickDays">Dni L4 — kalendarzowe</label>
@@ -298,30 +307,24 @@ details[open]{
       <input id="sickWorkDays" type="number" value="0" min="0">
     </div>
   </div>
+
   <label for="sickRate">Wysokość chorobowego</label>
   <select id="sickRate">
     <option value="0.8">80%</option>
     <option value="1">100%</option>
   </select>
-</details>
 
-<details>
-  <summary>🎁 Zwykła premia</summary>
+  <h3>Zwykła premia</h3>
   <label for="bonusType">Sposób podania premii</label>
   <select id="bonusType">
     <option value="fixed">Kwota brutto (zł)</option>
     <option value="percent">Procent wynagrodzenia zasadniczego</option>
   </select>
+
   <label for="bonus">Wartość premii</label>
   <input id="bonus" type="number" value="0" min="0" step="0.01">
 </details>
 
-<input id="nightMinWage" type="hidden" value="0">
-<div id="minimumWageStatus" hidden></div>
-
-<button id="calculateButton" type="button">Wylicz wypłatę</button>
-<div id="warning" class="warn"></div>
-</section>
 
 <section class="card">
   <h2>Wynik</h2>
