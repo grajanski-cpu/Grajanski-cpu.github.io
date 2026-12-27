@@ -288,18 +288,30 @@ td:last-child{text-align:right;white-space:nowrap}
 </details>
 
 <details>
-  <summary>🎁 Premia</summary>
+  <summary>🌙 Dodatek nocny</summary>
+  <label for="nightBonus">Dodatek nocny brutto — obliczony automatycznie (zł)</label>
+  <input id="nightBonus" type="number" value="0" readonly>
+  <div class="hint">
+    Jest wyliczany z godzin nocnych, godzin pory nocnej i płacy minimalnej.
+    Kwota pojawi się po kliknięciu „Wylicz wypłatę”.
+  </div>
+</details>
+
+<details>
+  <summary>🎁 Zwykła premia</summary>
   <label for="bonusType">Rodzaj premii</label>
   <select id="bonusType">
     <option value="fixed">Kwota brutto (zł)</option>
     <option value="percent">Procent wynagrodzenia brutto</option>
   </select>
 
-  <label for="bonus">Wartość premii</label>
+  <label for="bonus">Wartość zwykłej premii</label>
   <input id="bonus" type="number" value="0" min="0" step="0.01">
-
-  <div class="hint">Przy wyborze procentu premia jest liczona od wynagrodzenia zasadniczego przed dodatkiem nocnym.</div>
+  <div class="hint">
+    Premia procentowa jest liczona od wynagrodzenia zasadniczego przed dodatkiem nocnym.
+  </div>
 </details>
+
 
 <label for="nightMinWage">Minimalne wynagrodzenie brutto w roku grafiku (zł)</label>
 <input id="nightMinWage" type="number" value="0" min="0" step="1">
@@ -672,12 +684,23 @@ function getMonthWorkdayHours() {
   const [year, month] = $('calMonth').value.split('-').map(Number);
   if (!year || !month) return 0;
 
-  let weekdays = 0;
+  const holidays = typeof polishHolidaySet === 'function'
+    ? polishHolidaySet(year, month)
+    : new Set();
+
+  let workdays = 0;
   const count = new Date(year, month, 0).getDate();
+
   for (let day = 1; day <= count; day++) {
     const weekday = new Date(year, month - 1, day).getDay();
-    if (weekday !== 0 && weekday !== 6) weekdays++;
+    if (weekday !== 0 && weekday !== 6 && !holidays.has(day)) {
+      workdays++;
+    }
   }
+
+  return workdays * 8;
+}
+
   return weekdays * 8;
 }
 function clockMinutes(value) {
@@ -720,60 +743,56 @@ function getWorkStats() {
       const shift = schedule[key];
       const startParts = shift.start.split(':').map(Number);
       const endParts = shift.end.split(':').map(Number);
+
       const start = startParts[0] * 60 + startParts[1];
       let end = endParts[0] * 60 + endParts[1];
+
       if (end <= start) end += 1440;
 
       const total = end - start;
       const breakMinutes = Math.min(shift.breakMinutes || 0, total);
       const paid = Math.max(0, total - breakMinutes);
+
       hours += paid / 60;
       shifts++;
 
-      // Pora nocna przyjęta do szacunku: 22:00–06:00.
-const nightMinutes = nightOverlapMinutes(start, end);
-if (total > 0) {
-  nightHours += (nightMinutes * paid / total) / 60;
-}
-
-});
-
-// Przerwa jest odejmowana proporcjonalnie, bo nie znamy jej godziny.
-if (total > 0) overlap *= paid / total;
-nightHours += Math.max(0, overlap / 60);
-
+      const nightMinutes = nightOverlapMinutes(start, end);
+      if (total > 0) {
+        nightHours += nightMinutes * (paid / total) / 60;
+      }
     });
 
     return { hours, nightHours, shifts };
   }
 
   if ($('timeMode').value === 'hours') {
-    hours = num('workDays') * num('hpd');
-    return { hours, nightHours:0, shifts:num('workDays') };
+    const days = num('workDays');
+    return {
+      hours: days * num('hpd'),
+      nightHours: 0,
+      shifts: days
+    };
   }
 
   const startParts = $('startTime').value.split(':').map(Number);
   const endParts = $('endTime').value.split(':').map(Number);
+
   const start = startParts[0] * 60 + startParts[1];
   let end = endParts[0] * 60 + endParts[1];
+
   if (end <= start) end += 1440;
 
   const total = end - start;
   const paid = Math.max(0, total - Math.min(num('unpaidBreak'), total));
   const days = num('workDays');
-const nightMinutes = nightOverlapMinutes(start, end);
-hours = paid / 60 * days;
-nightHours = total > 0
-  ? (nightMinutes * paid / total) / 60 * days
-  : 0;
-return { hours, nightHours, shifts:days };
-
-});
-
+  const nightMinutes = nightOverlapMinutes(start, end);
 
   hours = paid / 60 * days;
-  nightHours = Math.max(0, night / 60 * (total ? paid / total : 0) * days);
-  return { hours, nightHours, shifts:days };
+  nightHours = total > 0
+    ? nightMinutes * (paid / total) / 60 * days
+    : 0;
+
+  return { hours, nightHours, shifts: days };
 }
 
 function calculatePay() {
@@ -840,17 +859,10 @@ function calculatePay() {
   const nightRate = nightNormHours > 0 && minimumWage > 0
     ? minimumWage / nightNormHours * 0.20
     : 0;
-  const nightPay = stats.nightHours * nightRate;
+ const nightPay = stats.nightHours * nightRate;
+$('nightBonus').value = nightPay.toFixed(2);
 
-  if (nightPay > 0) {
-    rows.push([
-      'Dodatek nocny — ' + stats.nightHours.toFixed(2) + ' h',
-      nightPay
-    ]);
-  }
 const bonusBase = wage;
-wage += nightPay;
-
 const bonusInput = num('bonus');
 const bonus = $('bonusType').value === 'percent'
   ? bonusBase * bonusInput / 100
@@ -866,15 +878,13 @@ if (nightPay > 0) {
 if (bonus > 0) {
   rows.push([
     $('bonusType').value === 'percent'
-      ? 'Premia — ' + bonusInput + '% wynagrodzenia zasadniczego'
-      : 'Premia',
+      ? 'Zwykła premia — ' + bonusInput + '%'
+      : 'Zwykła premia',
     bonus
   ]);
 }
 
-wage += bonus;
-
-  }
+wage += nightPay + bonus;
 
   // Podstawa L4 jest tu przybliżona, tak jak w przekazanym przykładzie.
   const sickPay = sickDays > 0
