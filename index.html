@@ -180,19 +180,9 @@ details[open]{
   <div><label for="nightEnd">Do</label><input id="nightEnd" type="time" value="06:00"></div>
 </div>
 
-<label>Wybierz miesiąc i rok</label>
-<div class="row">
-  <select id="monthPicker" aria-label="Miesiąc">
-    <option value="1">Styczeń</option><option value="2">Luty</option>
-    <option value="3">Marzec</option><option value="4">Kwiecień</option>
-    <option value="5">Maj</option><option value="6">Czerwiec</option>
-    <option value="7">Lipiec</option><option value="8">Sierpień</option>
-    <option value="9">Wrzesień</option><option value="10">Październik</option>
-    <option value="11">Listopad</option><option value="12">Grudzień</option>
-  </select>
-  <select id="yearPicker" aria-label="Rok"></select>
-</div>
-<input id="calMonth" type="hidden">
+<label for="calMonth">Miesiąc i rok grafiku</label>
+<input id="calMonth" type="month">
+
 
 <div id="hoursBox" style="display:none">
   <div class="row">
@@ -326,9 +316,8 @@ details[open]{
   <input id="bonus" type="number" value="0" min="0" step="0.01">
 </details>
 
-<label for="nightMinWage">Płaca minimalna dla wybranego miesiąca (zł brutto)</label>
-<input id="nightMinWage" type="number" value="0" min="0" step="1">
-<div class="hint" id="minimumWageStatus">Uzupełnienie automatyczne zależy od dostępnej stawki dla wybranego miesiąca.</div>
+<input id="nightMinWage" type="hidden" value="0">
+<div id="minimumWageStatus" hidden></div>
 
 <button id="calculateButton" type="button">Wylicz wypłatę</button>
 <div id="warning" class="warn"></div>
@@ -410,28 +399,15 @@ $('themeBtn').addEventListener('click', () => {
   setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 });
 
-// Wypełnia listę lat i ustawia obecny miesiąc.
-for (let year = 2020; year <= 2040; year++) {
-  const option = document.createElement('option');
-  option.value = String(year);
-  option.textContent = String(year);
-  $('yearPicker').appendChild(option);
-}
-
 const today = new Date();
-$('yearPicker').value = String(today.getFullYear());
-$('monthPicker').value = String(today.getMonth() + 1);
+$('calMonth').value =
+  today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');
 
-function updateSelectedMonth() {
-  $('calMonth').value =
-    $('yearPicker').value + '-' + pad($('monthPicker').value);
-  $('calMonth').dispatchEvent(new Event('change', { bubbles:true }));
+$('calMonth').addEventListener('change', () => {
   if (typeof updateMinimumWage === 'function') updateMinimumWage();
-}
+  if (typeof renderCalendar === 'function') renderCalendar();
+});
 
-$('monthPicker').addEventListener('change', updateSelectedMonth);
-$('yearPicker').addEventListener('change', updateSelectedMonth);
-updateSelectedMonth();
 
 // Zmienia etykietę stawki zależnie od jej rodzaju.
 $('rateType').addEventListener('change', () => {
@@ -657,12 +633,9 @@ function importCsv(text) {
     return;
   }
 
-  const [year,month] = firstMonth.split('-');
-  $('yearPicker').value = year;
-  $('monthPicker').value = String(Number(month));
-  $('calMonth').value = firstMonth;
-  $('calMonth').dispatchEvent(new Event('change'));
-  updateMinimumWage();
+$('calMonth').value = firstMonth;
+$('calMonth').dispatchEvent(new Event('change'));
+
 
   $('csvStatus').textContent = 'Wczytano zmian: '+count+'. Sprawdź kalendarz.';
 }
@@ -879,9 +852,13 @@ function updateMinimumWage() {
   if (found) {
     $('nightMinWage').value=found.amount;
     $('minimumWageStatus').textContent='Uzupełniono automatycznie dla wybranego miesiąca.';
+    console.log('[Kalkulator] Płaca minimalna dla ' + selected + ': ' + found.amount + ' zł brutto');
+
   } else {
     $('nightMinWage').value='';
     $('minimumWageStatus').textContent='Brak stawki w tabeli dla tego miesiąca — wpisz oficjalną kwotę ręcznie.';
+    console.log('[Kalkulator] Brak stawki płacy minimalnej dla ' + selected);
+
   }
 }
 updateMinimumWage();
