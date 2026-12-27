@@ -698,8 +698,12 @@ $('detectSchedule').addEventListener('click', () => {
       const isBlue = b > r + 22 && b > g + 5 && b > 105;
 
       // Pełne ciemnoniebieskie tło dnia już przepracowanego.
-      const isSolidDarkBlue =
-        b > 105 && b > r + 35 && b > g + 20 && r < 150;
+const isSolidDarkBlue =
+  b > 130 &&
+  b > r + 60 &&
+  b > g + 45 &&
+  r < 100;
+
 
       if (isBlue) bluePixels++;
       if (isSolidDarkBlue) solidBluePixels++;
@@ -710,7 +714,8 @@ $('detectSchedule').addEventListener('click', () => {
     const darkRatio = samples ? solidBluePixels / samples : 0;
 
     if (blueRatio > 0.08) detected.push(day);
-    if (darkRatio > 0.60) darkBlueDays.push(day);
+if (darkRatio > 0.25) darkBlueDays.push(day);
+
 
   }
 
