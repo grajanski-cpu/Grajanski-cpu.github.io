@@ -153,6 +153,13 @@ details h3:first-of-type{margin-top:8px}
     padding-bottom:80px;
   }
 }
+.weekdayChoices{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.weekdayChoices label{
+  display:flex;align-items:center;gap:5px;margin:0;padding:6px 9px;
+  border:1px solid var(--border);border-radius:7px;color:var(--text);
+  background:var(--card);cursor:pointer
+}
+.weekdayChoices input{margin:0}
 
 </style>
 </head>
@@ -238,6 +245,21 @@ details h3:first-of-type{margin-top:8px}
 <div id="calendarBox">
   <p class="hint">Zaznacz dni pracy w kalendarzu, wybierz zmianę i dodaj ją do grafiku.</p>
   <div class="calendar" id="calGrid"></div>
+  <div class="check">
+  <input id="filterWeekdays" type="checkbox">
+  <label for="filterWeekdays">W zakresie uwzględniaj tylko wybrane dni tygodnia</label>
+</div>
+
+<div class="weekdayChoices" id="weekdayChoices">
+  <label><input type="checkbox" value="1"> Pn</label>
+  <label><input type="checkbox" value="2"> Wt</label>
+  <label><input type="checkbox" value="3"> Śr</label>
+  <label><input type="checkbox" value="4"> Cz</label>
+  <label><input type="checkbox" value="5"> Pt</label>
+  <label><input type="checkbox" value="6"> So</label>
+  <label><input type="checkbox" value="0"> Nd</label>
+</div>
+
   <div class="hint" id="calendarStatus">Nie zaznaczono dni.</div>
 
   <div class="row">
@@ -566,16 +588,53 @@ function renderCalendar() {
     : 'Kliknij daty pracy, aby je zaznaczyć.';
 }
 
+let rangeStart = null;
+let rangeComplete = false;
+
 $('calGrid').addEventListener('click', event => {
   const cell = event.target.closest('[data-date]');
   if (!cell) return;
 
-  const key = cell.dataset.date;
-  if (selectedDates.has(key)) selectedDates.delete(key);
-  else selectedDates.add(key);
+  const clickedDate = cell.dataset.date;
+
+  // Pierwsze kliknięcie rozpoczyna nowy zakres.
+  if (rangeStart === null || rangeComplete) {
+    selectedDates.clear();
+    rangeStart = clickedDate;
+    rangeComplete = false;
+    selectedDates.add(clickedDate);
+  } else {
+    // Drugie kliknięcie kończy zakres.
+    selectedDates.clear();
+
+    const start = new Date(rangeStart + 'T00:00:00Z');
+    const end = new Date(clickedDate + 'T00:00:00Z');
+
+    const low = Math.min(start.getTime(), end.getTime());
+    const high = Math.max(start.getTime(), end.getTime());
+
+    for (let time = low; time <= high; time += 86400000) {
+      const date = new Date(time);
+      selectedDates.add(
+        date.getUTCFullYear() + '-' +
+        String(date.getUTCMonth() + 1).padStart(2, '0') + '-' +
+        String(date.getUTCDate()).padStart(2, '0')
+      );
+    }
+
+    rangeComplete = true;
+  }
 
   renderCalendar();
+
+  $('calendarStatus').textContent = rangeComplete
+    ? 'Zaznaczono zakres ' + [...selectedDates][0] + ' – ' +
+      [...selectedDates][selectedDates.size - 1] +
+      '. Wybierz zmianę i kliknij „Dodaj zaznaczone dni”.'
+    : 'Początek zakresu: ' + rangeStart +
+      '. Kliknij ostatni dzień zakresu albo dodaj tylko ten dzień.';
 });
+
 
 $('calMonth').addEventListener('change', () => {
   selectedDates.clear();
@@ -594,15 +653,40 @@ $('addSelectedDays').addEventListener('click', () => {
     return;
   }
 
-  selectedDates.forEach(key => {
-    schedule[key] = shiftDetails(
-      $('manualShiftType').value,
-      num('manualBreak')
-    );
-  });
+const onlyChosenWeekdays = $('filterWeekdays').checked;
+const chosenWeekdays = [
+  ...document.querySelectorAll('#weekdayChoices input:checked')
+].map(input => Number(input.value));
 
-  selectedDates.clear();
-  renderCalendar();
+if (onlyChosenWeekdays && chosenWeekdays.length === 0) {
+  $('calendarStatus').textContent =
+    'Zaznacz co najmniej jeden dzień tygodnia albo wyłącz filtrowanie.';
+  return;
+}
+
+let added = 0;
+
+selectedDates.forEach(key => {
+  if (onlyChosenWeekdays) {
+    const weekday = new Date(key + 'T00:00:00Z').getUTCDay();
+    if (!chosenWeekdays.includes(weekday)) return;
+  }
+
+  schedule[key] = shiftDetails(
+    $('manualShiftType').value,
+    num('manualBreak')
+  );
+  added++;
+});
+
+selectedDates.clear();
+rangeStart = null;
+rangeComplete = false;
+renderCalendar();
+
+$('calendarStatus').textContent =
+  'Dodano zmianę do ' + added + ' dni.';
+
 });
 
 $('removeSelectedDays').addEventListener('click', () => {
