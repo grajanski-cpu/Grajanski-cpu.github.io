@@ -623,105 +623,159 @@ previewCanvas.addEventListener('pointerup',e=>{
 // Wykrywanie niebieskich dni.
 // Przy nockach usuwa koniec każdej ciągłej serii ciemnoniebieskich dat,
 // który może być wyłącznie odbiciem wyjścia następnego dnia.
-$('detectSchedule').addEventListener('click',()=>{
-  const monthValue=selectedMonth(),until=$('firstShiftUntil').value;
-  if(!loadedImage||!imageSelection){$('imageDetectStatus').textContent='Najpierw wczytaj zdjęcie i zaznacz siatkę dat.';return;}
-  if(!until||until.slice(0,7)!==monthValue){$('imageDetectStatus').textContent='Ustaw datę końcową zmiany w wybranym miesiącu.';return;}
+$('detectSchedule').addEventListener('click', () => {
+  const monthValue = selectedMonth();
+  const until = $('firstShiftUntil').value;
 
-  const [year,month]=monthValue.split('-').map(Number);
-  const cutoff=Number(until.slice(8,10));
-  const firstType=$('firstShiftType').value;
-  const breakMinutes=num('patternBreak');
-  const rows=Number($('imageRows').value);
-  const x=Math.min(imageSelection.x1,imageSelection.x2),y=Math.min(imageSelection.y1,imageSelection.y2);
-  const width=Math.abs(imageSelection.x2-imageSelection.x1),height=Math.abs(imageSelection.y2-imageSelection.y1);
-
-  if(width<100||height<100){$('imageDetectStatus').textContent='Zaznacz większy prostokąt obejmujący siatkę.';return;}
-
-  const cellW=width/7,cellH=height/rows;
-  const firstWeekday=new Date(year,month-1,1).getDay(); // źródłowy Amazon: niedziela jako pierwsza
-  const daysInMonth=new Date(year,month,0).getDate();
-  const detected=[],solidBlueDays=[];
-
-  for(let index=0;index<rows*7;index++){
-    const r=Math.floor(index/7),c=index%7;
-    const day=index-firstWeekday+1;
-    if(day<1||day>daysInMonth)continue;
-
-    const left=Math.floor(x+c*cellW+cellW*.18),top=Math.floor(y+r*cellH+cellH*.18);
-    const right=Math.floor(x+(c+1)*cellW-cellW*.18),bottom=Math.floor(y+(r+1)*cellH-cellH*.18);
-    const pixels=sourceContext.getImageData(left,top,Math.max(1,right-left),Math.max(1,bottom-top)).data;
-    let blue=0,solid=0,sampled=0;
-
-    for(let p=0;p<pixels.length;p+=16){
-      const rr=pixels[p],gg=pixels[p+1],bb=pixels[p+2];
-      const solidBlue=bb>120&&bb>rr+25&&bb>gg+15&&rr<110;
-      const paleBlue=bb>170&&bb>rr+25&&gg>rr+15;
-      if(solidBlue){blue++;solid++;}
-      else if(paleBlue){blue++;}
-      sampled++;
-    }
-
-    if(sampled&&blue/sampled>.08)detected.push(day);
-    if(sampled&&solid/sampled>.25)solidBlueDays.push(day);
+  if (!loadedImage || !imageSelection) {
+    $('imageDetectStatus').textContent =
+      'Najpierw wczytaj zdjęcie i zaznacz obszar kalendarza.';
+    return;
   }
 
-let skippedCount = 0;
-
-if ($('dropLastNightDate').checked && firstType === 'night') {
-  const detectedSet = new Set(detected);
-  const solidDays = [...new Set(solidBlueDays)].sort((a, b) => a - b);
-  let run = [];
-
-  function discardEndOfDarkBlueRun() {
-    // Pomijamy ostatnią datę ciągłej serii ciemnoniebieskich dni.
-    // Jasnoniebieskie, kreskowane dni nie trafiają do solidBlueDays.
-    if (run.length >= 2) {
-      const lastDay = run[run.length - 1];
-      if (detectedSet.delete(lastDay)) skippedCount++;
-    }
-    run = [];
+  if (!until || until.slice(0, 7) !== monthValue) {
+    $('imageDetectStatus').textContent =
+      'Ustaw datę końcową pierwszego rodzaju zmiany w tym samym miesiącu.';
+    return;
   }
 
-  solidDays.forEach(day => {
-    if (run.length && day !== run[run.length - 1] + 1) {
-      discardEndOfDarkBlueRun();
+  const [year, month] = monthValue.split('-').map(Number);
+  const cutoff = Number(until.slice(8, 10));
+  const firstType = $('firstShiftType').value;
+  const breakMinutes = num('patternBreak');
+  const rows = Number($('imageRows').value);
+
+  const x = Math.min(imageSelection.x1, imageSelection.x2);
+  const y = Math.min(imageSelection.y1, imageSelection.y2);
+  const width = Math.abs(imageSelection.x2 - imageSelection.x1);
+  const height = Math.abs(imageSelection.y2 - imageSelection.y1);
+
+  if (width < 100 || height < 100) {
+    $('imageDetectStatus').textContent =
+      'Zaznacz większy obszar obejmujący całą siatkę dat.';
+    return;
+  }
+
+  const cellWidth = width / 7;
+  const cellHeight = height / rows;
+  const firstWeekday = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+
+  const detected = [];
+  const darkBlueDays = [];
+
+  for (let index = 0; index < rows * 7; index++) {
+    const row = Math.floor(index / 7);
+    const col = index % 7;
+    const day = index - firstWeekday + 1;
+
+    if (day < 1 || day > daysInMonth) continue;
+
+    // Pomiar wewnątrz pola dat, z pominięciem ramek komórki.
+    const left = Math.floor(x + col * cellWidth + cellWidth * 0.18);
+    const top = Math.floor(y + row * cellHeight + cellHeight * 0.18);
+    const right = Math.floor(x + (col + 1) * cellWidth - cellWidth * 0.18);
+    const bottom = Math.floor(y + (row + 1) * cellHeight - cellHeight * 0.18);
+
+    const pixels = sourceContext.getImageData(
+      left,
+      top,
+      Math.max(1, right - left),
+      Math.max(1, bottom - top)
+    ).data;
+
+    let bluePixels = 0;
+    let solidBluePixels = 0;
+    let samples = 0;
+
+    // Próbkujemy co czwarty piksel.
+    for (let p = 0; p < pixels.length; p += 16) {
+      const r = pixels[p];
+      const g = pixels[p + 1];
+      const b = pixels[p + 2];
+
+      // Niebieskie tło lub niebieskie kreskowanie.
+      const isBlue = b > r + 22 && b > g + 5 && b > 105;
+
+      // Pełne ciemnoniebieskie tło dnia już przepracowanego.
+      const isSolidDarkBlue =
+        b > 105 && b > r + 35 && b > g + 20 && r < 150;
+
+      if (isBlue) bluePixels++;
+      if (isSolidDarkBlue) solidBluePixels++;
+      samples++;
     }
-    run.push(day);
-  });
-  discardEndOfDarkBlueRun();
 
-  // Dodatkowo pomiń wykryte święto, jeśli poprzedni dzień był
-  // ciemnoniebieski — może to być odbicie po nocce.
-  [...detectedSet].forEach(day => {
-    if (
-      isHoliday(year, month, day) &&
-      solidDays.includes(day - 1) &&
-      detectedSet.delete(day)
-    ) {
-      skippedCount++;
+    const blueRatio = samples ? bluePixels / samples : 0;
+    const darkRatio = samples ? solidBluePixels / samples : 0;
+
+    if (blueRatio > 0.08) detected.push(day);
+    if (darkRatio > 0.35) darkBlueDays.push(day);
+  }
+
+  let removedDays = [];
+
+  // Przy zaznaczonej opcji usuń ostatnią datę każdej ciągłej
+  // serii ciemnoniebieskich dni. Jasnoniebieskie kreskowanie zostaje.
+  if ($('dropLastNightDate').checked && firstType === 'night') {
+    const darkDays = [...new Set(darkBlueDays)].sort((a, b) => a - b);
+    let run = [];
+
+    function finishDarkRun() {
+      if (run.length >= 2) {
+        const lastDay = run[run.length - 1];
+        const position = detected.indexOf(lastDay);
+
+        if (position !== -1) {
+          detected.splice(position, 1);
+          removedDays.push(lastDay);
+        }
+      }
+      run = [];
     }
+
+    darkDays.forEach(day => {
+      if (run.length && day !== run[run.length - 1] + 1) {
+        finishDarkRun();
+      }
+      run.push(day);
+    });
+
+    finishDarkRun();
+  }
+
+  // Usuń stare zmiany tego miesiąca i zapisz wyłącznie wynik obecnego odczytu.
+  const prefix = monthValue + '-';
+  Object.keys(schedule).forEach(key => {
+    if (key.startsWith(prefix)) delete schedule[key];
   });
 
-  detected.length = 0;
-  detected.push(...[...detectedSet].sort((a, b) => a - b));
-}
+  detected.forEach(day => {
+    const type = day <= cutoff
+      ? firstType
+      : (firstType === 'night' ? 'day' : 'night');
 
-
-  const prefix=monthValue+'-';
-  Object.keys(schedule).forEach(k=>{if(k.startsWith(prefix))delete schedule[k];});
-
-  detected.forEach(day=>{
-    const type=day<=cutoff?firstType:(firstType==='night'?'day':'night');
-    schedule[dateKey(year,month,day)]=shiftDetails(type,breakMinutes);
+    schedule[dateKey(year, month, day)] =
+      shiftDetails(type, breakMinutes);
   });
 
   renderCalendar();
-  $('imageDetectStatus').textContent=
-    'Wykryte i dodane dni: '+(detected.length?detected.join(', '):'brak')+
-    (skippedCount?'. Pominięto możliwe odbicia wyjścia: '+skippedCount:'')+
-    '. Sprawdź kalendarz — wykrywanie koloru jest przybliżone.';
+
+  console.log('[Grafik ze zdjęcia]', {
+    wykryteDaty: detected,
+    ciemnoniebieskieDaty: darkBlueDays,
+    pominięteKońceSerii: removedDays
+  });
+
+  $('imageDetectStatus').textContent =
+    'Dodano daty: ' + (detected.length ? detected.join(', ') : 'brak') +
+    '. Ciemnoniebieskie dni: ' +
+    (darkBlueDays.length ? darkBlueDays.join(', ') : 'brak') +
+    '. Pominięte końce serii: ' +
+    (removedDays.length ? removedDays.join(', ') : 'brak') +
+    '. Sprawdź kalendarz przed wyliczeniem wypłaty.';
 });
+
 
 // Automatyczna płaca minimalna z tabeli; wypisywana w konsoli.
 function updateMinimumWage(){
