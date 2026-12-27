@@ -401,7 +401,6 @@ details h3:first-of-type{margin-top:8px}
 <input id="nightMinWage" type="hidden" value="0">
 <div id="minimumWageStatus" hidden></div>
 <input id="nightBonus" type="hidden" value="0">
-<input id="nightMinWage" type="hidden" value="0">
 
 <button id="calculateButton" class="primary" type="button">Wylicz wypłatę</button>
 <div id="warning" class="warn"></div>
@@ -994,14 +993,15 @@ if (
 
   renderCalendar();
   const holidays=[...polishHolidaySet(year,month)].sort((a,b)=>a-b);
-  $('imageDetectStatus').textContent =
-    'Wykryte dni pracy: '+(detected.length?detected.join(', '):'brak')+
-    '. Święta ustawowe w miesiącu: '+(holidays.length?holidays.join(', '):'brak')+
-    (skippedLastNightDate
-  ? ' Ostatni dzień zakresu nocek pominięto zgodnie z zaznaczoną opcją.'
-  : '')
-
-    '. Sprawdź kalendarz — wykrywanie koloru może się pomylić.';
+$('imageDetectStatus').textContent =
+  'Wykryte dni pracy: ' +
+  (detected.length ? detected.join(', ') : 'brak') +
+  '. Święta ustawowe w miesiącu: ' +
+  (holidays.length ? holidays.join(', ') : 'brak') +
+  (skippedLastNightDate
+    ? '. Pominięto dzień po ostatniej nocce, zgodnie z zaznaczoną opcją.'
+    : '') +
+  '. Sprawdź kalendarz — wykrywanie koloru może się pomylić.';
   
 });
 
