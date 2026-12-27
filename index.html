@@ -260,6 +260,9 @@ td:last-child{text-align:right;white-space:nowrap}
   </div>
   <div class="hint">Wpisz kwotę dodatku nocnego, jeśli nie jest już uwzględniona w podanej stawce.</div>
 </details>
+<label for="nightMinWage">Minimalne wynagrodzenie brutto w roku grafiku (zł)</label>
+<input id="nightMinWage" type="number" value="0" min="0" step="1">
+<div class="hint">Wpisz płacę minimalną właściwą dla wybranego roku. Potem kliknij „Wylicz wypłatę”.</div>
 
 <button id="calculateButton" class="primary" type="button">Wylicz wypłatę</button>
 <div id="warning" class="warn"></div>
@@ -618,12 +621,6 @@ $('readScheduleImage').addEventListener('click', async () => {
 });
 </script>
 <script>
-// Pole do podania minimalnego wynagrodzenia potrzebnego do oszacowania dodatku nocnego
-$('bonus').closest('details').insertAdjacentHTML('beforeend', `
-  <label for="nightMinWage">Minimalne wynagrodzenie brutto dla roku grafiku (zł)</label>
-  <input id="nightMinWage" type="number" value="0" min="0" step="1">
-  <div class="hint">Wpisz płacę minimalną obowiązującą w wybranym roku. Bez tej wartości dodatek nocny nie zostanie oszacowany.</div>
-`);
 
 function getMonthWorkdayHours() {
   const [year, month] = $('calMonth').value.split('-').map(Number);
@@ -667,7 +664,6 @@ function getWorkStats() {
       [-1440, 0, 1440].forEach(offset => {
         overlap += Math.max(0, Math.min(end, 360 + offset) - Math.max(start, 0 + offset));
         overlap += Math.max(0, Math.min(end, 1800 + offset) - Math.max(start, 1320 + offset));
-      });
 
       // Nie znamy położenia przerwy, więc szacujemy jej proporcjonalne odjęcie.
       if (total > 0) overlap *= paid / total;
@@ -691,12 +687,15 @@ function getWorkStats() {
   const total = end - start;
   const paid = Math.max(0, total - Math.min(num('unpaidBreak'), total));
   const days = num('workDays');
-  let night = 0;
+let night = 0;
 
-  [-1440, 0, 1440].forEach(offset => {
-    night += Math.max(0, Math.min(end, 360 + offset) - Math.max(start, 0 + offset));
-    night += Math.max(0, Math.min(end, 1800 + offset) - Math.max(start, 1320 + offset));
-  });
+[-1440, 0].forEach(offset => {
+  night += Math.max(
+    0,
+    Math.min(end, 1800 + offset) - Math.max(start, 1320 + offset)
+  );
+});
+
 
   hours = paid / 60 * days;
   nightHours = Math.max(0, night / 60 * (total ? paid / total : 0) * days);
