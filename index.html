@@ -125,6 +125,19 @@ td:last-child{text-align:right;white-space:nowrap}
   <option value="hours">Liczba godzin dziennie</option>
   <option value="schedule">Stałe godziny od–do</option>
 </select>
+  <label>Pora nocna</label>
+<div class="row">
+  <div>
+    <label for="nightStart">Od godziny</label>
+    <input id="nightStart" type="time" value="22:00">
+  </div>
+  <div>
+    <label for="nightEnd">Do godziny</label>
+    <input id="nightEnd" type="time" value="06:00">
+  </div>
+</div>
+<div class="hint">Domyślnie 22:00–06:00. Możesz ustawić godziny obowiązujące u Twojego pracodawcy.</div>
+
 
 <label>Wybierz miesiąc i rok grafiku</label>
 <div class="row">
@@ -276,15 +289,22 @@ td:last-child{text-align:right;white-space:nowrap}
 
 <details>
   <summary>🎁 Premia</summary>
-  <div class="row">
-    <div><label for="bonus">Premia brutto (zł)</label><input id="bonus" type="number" value="0" min="0" step="0.01"></div>
-    <div><label for="nightBonus">Dodatek nocny brutto (zł)</label><input id="nightBonus" type="number" value="0" min="0" step="0.01"></div>
-  </div>
-  <div class="hint">Wpisz kwotę dodatku nocnego, jeśli nie jest już uwzględniona w podanej stawce.</div>
+  <label for="bonusType">Rodzaj premii</label>
+  <select id="bonusType">
+    <option value="fixed">Kwota brutto (zł)</option>
+    <option value="percent">Procent wynagrodzenia brutto</option>
+  </select>
+
+  <label for="bonus">Wartość premii</label>
+  <input id="bonus" type="number" value="0" min="0" step="0.01">
+
+  <div class="hint">Przy wyborze procentu premia jest liczona od wynagrodzenia zasadniczego przed dodatkiem nocnym.</div>
 </details>
+
 <label for="nightMinWage">Minimalne wynagrodzenie brutto w roku grafiku (zł)</label>
 <input id="nightMinWage" type="number" value="0" min="0" step="1">
-<div class="hint">Wpisz płacę minimalną właściwą dla wybranego roku. Potem kliknij „Wylicz wypłatę”.</div>
+<div class="hint" id="minimumWageStatus"></div>
+
 
 <button id="calculateButton" class="primary" type="button">Wylicz wypłatę</button>
 <div id="warning" class="warn"></div>
@@ -660,6 +680,31 @@ function getMonthWorkdayHours() {
   }
   return weekdays * 8;
 }
+function clockMinutes(value) {
+  const parts = value.split(':').map(Number);
+  return parts[0] * 60 + parts[1];
+}
+
+function nightOverlapMinutes(shiftStart, shiftEnd) {
+  const nightStart = clockMinutes($('nightStart').value);
+  let nightEnd = clockMinutes($('nightEnd').value);
+
+  if (nightEnd === nightStart) return 0;
+  if (nightEnd < nightStart) nightEnd += 1440;
+
+  let minutes = 0;
+
+  // Sprawdza porę nocną w dniu zmiany i po obu stronach północy.
+  [-1440, 0, 1440].forEach(offset => {
+    minutes += Math.max(
+      0,
+      Math.min(shiftEnd, nightEnd + offset) -
+      Math.max(shiftStart, nightStart + offset)
+    );
+  });
+
+  return minutes;
+}
 
 function getWorkStats() {
   let hours = 0;
@@ -686,13 +731,11 @@ function getWorkStats() {
       shifts++;
 
       // Pora nocna przyjęta do szacunku: 22:00–06:00.
-let overlap = 0;
+const nightMinutes = nightOverlapMinutes(start, end);
+if (total > 0) {
+  nightHours += (nightMinutes * paid / total) / 60;
+}
 
-[-1440, 0].forEach(offset => {
-  overlap += Math.max(
-    0,
-    Math.min(end, 1800 + offset) - Math.max(start, 1320 + offset)
-  );
 });
 
 // Przerwa jest odejmowana proporcjonalnie, bo nie znamy jej godziny.
@@ -718,13 +761,13 @@ nightHours += Math.max(0, overlap / 60);
   const total = end - start;
   const paid = Math.max(0, total - Math.min(num('unpaidBreak'), total));
   const days = num('workDays');
-let night = 0;
+const nightMinutes = nightOverlapMinutes(start, end);
+hours = paid / 60 * days;
+nightHours = total > 0
+  ? (nightMinutes * paid / total) / 60 * days
+  : 0;
+return { hours, nightHours, shifts:days };
 
-[-1440, 0].forEach(offset => {
-  night += Math.max(
-    0,
-    Math.min(end, 1800 + offset) - Math.max(start, 1320 + offset)
-  );
 });
 
 
@@ -805,12 +848,32 @@ function calculatePay() {
       nightPay
     ]);
   }
-  wage += nightPay;
+const bonusBase = wage;
+wage += nightPay;
 
-  const bonus = num('bonus');
-  if (bonus > 0) {
-    rows.push(['Premia', bonus]);
-    wage += bonus;
+const bonusInput = num('bonus');
+const bonus = $('bonusType').value === 'percent'
+  ? bonusBase * bonusInput / 100
+  : bonusInput;
+
+if (nightPay > 0) {
+  rows.push([
+    'Dodatek nocny — ' + stats.nightHours.toFixed(2) + ' h',
+    nightPay
+  ]);
+}
+
+if (bonus > 0) {
+  rows.push([
+    $('bonusType').value === 'percent'
+      ? 'Premia — ' + bonusInput + '% wynagrodzenia zasadniczego'
+      : 'Premia',
+    bonus
+  ]);
+}
+
+wage += bonus;
+
   }
 
   // Podstawa L4 jest tu przybliżona, tak jak w przekazanym przykładzie.
@@ -1207,6 +1270,55 @@ window.addEventListener('load', () => {
 
   monthPicker.addEventListener('change', updateSelectedMonth);
   yearPicker.addEventListener('change', updateSelectedMonth);
+})();
+</script>
+<script>
+(() => {
+  const monthPicker = document.getElementById('monthPicker');
+  const yearPicker = document.getElementById('yearPicker');
+  const wageInput = document.getElementById('nightMinWage');
+  const status = document.getElementById('minimumWageStatus');
+
+  // Stawki miesięczne brutto w Polsce.
+  // Lata 2023 i 2024 mają różne stawki zależnie od miesiąca.
+  const rates = [
+    { from: '2020-01', to: '2020-12', amount: 2600 },
+    { from: '2021-01', to: '2021-12', amount: 2800 },
+    { from: '2022-01', to: '2022-12', amount: 3010 },
+    { from: '2023-01', to: '2023-06', amount: 3490 },
+    { from: '2023-07', to: '2023-12', amount: 3600 },
+    { from: '2024-01', to: '2024-06', amount: 4242 },
+    { from: '2024-07', to: '2024-12', amount: 4300 },
+    { from: '2025-01', to: '2025-12', amount: 4666 },
+    { from: '2026-01', to: '2026-12', amount: 4806 }
+  ];
+
+  function updateMinimumWage() {
+    const year = yearPicker.value;
+    const month = String(monthPicker.value).padStart(2, '0');
+    const selected = year + '-' + month;
+
+    const entry = rates.find(rate =>
+      selected >= rate.from && selected <= rate.to
+    );
+
+    if (entry) {
+      wageInput.value = entry.amount;
+      status.textContent =
+        'Uzupełniono automatycznie: ' +
+        entry.amount.toLocaleString('pl-PL') +
+        ' zł brutto dla wybranego miesiąca.';
+    } else {
+      wageInput.value = '';
+      status.textContent =
+        'Brak stawki w tabeli dla tego miesiąca. Wpisz oficjalną płacę minimalną ręcznie.';
+    }
+  }
+
+  monthPicker.addEventListener('change', updateMinimumWage);
+  yearPicker.addEventListener('change', updateMinimumWage);
+
+  updateMinimumWage();
 })();
 </script>
 
