@@ -961,6 +961,23 @@ if (solidBlue || paleBlue) blue++
   }
 let skippedLastNightDate = false;
 
+const detectedForSchedule = detected.filter(day => {
+  // Bez tej opcji zachowujemy wszystkie wykryte daty.
+  if (!$('dropLastNightDate').checked || firstType !== 'night') {
+    return true;
+  }
+
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+
+  // Jeśli wybrano dni rozpoczęcia zmian, pozostałe dni pomijamy.
+  const notASelectedStartDay =
+    chosenWeekdays.length > 0 && !chosenWeekdays.includes(weekday);
+
+  // Święto może być oznaczone jako odbicie po nocce.
+  const isHoliday = isPolishHoliday(year, month, day);
+
+  return !notASelectedStartDay && !isHoliday;
+});
 
 
 
@@ -974,7 +991,8 @@ const selectedWeekdays = [
   ...document.querySelectorAll('#weekdayChoices input:checked')
 ].map(input => Number(input.value));
 
-detected.forEach(day => {
+detectedForSchedule.forEach(day => {
+
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 
   // Jeśli zaznaczono dni tygodnia, zapisuj wyłącznie zmiany
