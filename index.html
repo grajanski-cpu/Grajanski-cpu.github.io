@@ -846,11 +846,14 @@ $('detectSchedule').addEventListener('click', () => {
     let blue=0, sampled=0;
     for (let p=0; p<pixels.length; p+=16) {
       const r=pixels[p],g=pixels[p+1],b=pixels[p+2];
-      if (b>r+12 && g>r+5 && b>130 && r>100) blue++;
+      const solidBlue = b > 120 && b > r + 25 && b > g + 15;
+const paleBlue = b > 170 && b > r + 25 && g > r + 15;
+if (solidBlue || paleBlue) blue++
       sampled++;
     }
 
-    if (sampled && blue/sampled>.12) detected.push(day);
+  if (sampled && blue / sampled > 0.08) detected.push(day);
+
   }
 
   const prefix=monthValue+'-';
