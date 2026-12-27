@@ -74,6 +74,20 @@ td:last-child{text-align:right;white-space:nowrap}
 #rickModal{position:fixed;inset:0;background:#000;display:none;z-index:200}
 #rickModal.show{display:block}
 #rickModal iframe{width:100%;height:100%;border:0}
+#imageCanvas{
+  display:block;
+  width:100%;
+  height:auto;
+  margin-top:10px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  touch-action:none;
+}
+.calendar .cell.holiday{
+  outline:2px solid #d97706;
+  outline-offset:-2px;
+}
+
 </style>
 </head>
 <body>
@@ -180,6 +194,23 @@ td:last-child{text-align:right;white-space:nowrap}
     <summary>📷 Odczyt tekstu ze zrzutu ekranu</summary>
     <label for="scheduleImage">Wybierz zrzut ekranu</label>
     <input id="scheduleImage" type="file" accept="image/*">
+    <canvas id="imageCanvas"></canvas>
+<label for="imageRows">Liczba widocznych tygodni w kalendarzu</label>
+<select id="imageRows">
+  <option value="4">4 tygodnie</option>
+  <option value="5">5 tygodni</option>
+  <option value="6" selected>6 tygodni</option>
+</select>
+
+<div class="hint">
+  Po wczytaniu zdjęcia przeciągnij palcem lub myszą po prostokącie obejmującym
+  wyłącznie pola dat — od górnego lewego do dolnego prawego rogu siatki.
+  Nie obejmuj nagłówków dni tygodnia ani legendy.
+</div>
+
+<button type="button" class="smallBtn" id="detectSchedule">Wykryj dni pracy i dodaj do grafiku</button>
+<div class="hint" id="imageDetectStatus"></div>
+
     <button class="smallBtn" type="button" id="readScheduleImage">Odczytaj tekst lokalnie</button>
     <div class="hint" id="ocrStatus">Odczyt tekstu nie wykrywa samodzielnie niebieskiego kreskowania. Sprawdź wynik i zaznacz dni pracy w kalendarzu.</div>
     <label for="ocrOutput">Tekst rozpoznany ze zrzutu</label>
@@ -360,6 +391,8 @@ function renderCalendar() {
     const isSelected = selectedDates.has(key);
     let classes = 'cell';
     let label = '';
+    if (isPolishHoliday(year, month, day)) classes += ' holiday';
+  
 
     if (shift) {
       classes += shift.type === 'night' ? ' night' : ' day';
@@ -807,5 +840,218 @@ document.addEventListener('keydown', event => {
   }
 });
 </script>
+  <script>
+let sourceImageCanvas = document.createElement('canvas');
+let sourceImageContext = sourceImageCanvas.getContext('2d', { willReadFrequently:true });
+let imageSelection = null;
+let dragStart = null;
+let loadedImage = null;
+
+const visibleCanvas = document.getElementById('imageCanvas');
+const visibleContext = visibleCanvas.getContext('2d');
+
+function canvasPoint(event) {
+  const rect = visibleCanvas.getBoundingClientRect();
+  return {
+    x: (event.clientX - rect.left) * visibleCanvas.width / rect.width,
+    y: (event.clientY - rect.top) * visibleCanvas.height / rect.height
+  };
+}
+
+function drawImagePreview(selection) {
+  if (!loadedImage) return;
+  visibleContext.clearRect(0, 0, visibleCanvas.width, visibleCanvas.height);
+  visibleContext.drawImage(loadedImage, 0, 0);
+
+  if (selection) {
+    const x = Math.min(selection.x1, selection.x2);
+    const y = Math.min(selection.y1, selection.y2);
+    const w = Math.abs(selection.x2 - selection.x1);
+    const h = Math.abs(selection.y2 - selection.y1);
+    visibleContext.fillStyle = 'rgba(79,70,229,.15)';
+    visibleContext.fillRect(x, y, w, h);
+    visibleContext.strokeStyle = '#4f46e5';
+    visibleContext.lineWidth = Math.max(3, visibleCanvas.width / 300);
+    visibleContext.strokeRect(x, y, w, h);
+  }
+}
+
+document.getElementById('scheduleImage').addEventListener('change', event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const image = new Image();
+  image.onload = () => {
+    loadedImage = image;
+    visibleCanvas.width = image.naturalWidth;
+    visibleCanvas.height = image.naturalHeight;
+    sourceImageCanvas.width = image.naturalWidth;
+    sourceImageCanvas.height = image.naturalHeight;
+    sourceImageContext.drawImage(image, 0, 0);
+    imageSelection = null;
+    drawImagePreview(null);
+    document.getElementById('imageDetectStatus').textContent =
+      'Zaznacz prostokątem same komórki dat w kalendarzu.';
+    URL.revokeObjectURL(image.src);
+  };
+  image.src = URL.createObjectURL(file);
+});
+
+visibleCanvas.addEventListener('pointerdown', event => {
+  if (!loadedImage) return;
+  dragStart = canvasPoint(event);
+  imageSelection = {
+    x1:dragStart.x, y1:dragStart.y,
+    x2:dragStart.x, y2:dragStart.y
+  };
+  visibleCanvas.setPointerCapture(event.pointerId);
+  drawImagePreview(imageSelection);
+});
+
+visibleCanvas.addEventListener('pointermove', event => {
+  if (!dragStart || !loadedImage) return;
+  const point = canvasPoint(event);
+  imageSelection.x2 = point.x;
+  imageSelection.y2 = point.y;
+  drawImagePreview(imageSelection);
+});
+
+visibleCanvas.addEventListener('pointerup', event => {
+  if (!dragStart || !loadedImage) return;
+  const point = canvasPoint(event);
+  imageSelection.x2 = point.x;
+  imageSelection.y2 = point.y;
+  dragStart = null;
+  drawImagePreview(imageSelection);
+});
+
+function easterDate(year) {
+  const a=year%19, b=Math.floor(year/100), c=year%100;
+  const d=Math.floor(b/4), e=b%4, f=Math.floor((b+8)/25);
+  const g=Math.floor((b-f+1)/3), h=(19*a+b-d-g+15)%30;
+  const i=Math.floor(c/4), k=c%4;
+  const l=(32+2*e+2*i-h-k)%7, m=Math.floor((a+11*h+22*l)/451);
+  const month=Math.floor((h+l-7*m+114)/31);
+  const day=((h+l-7*m+114)%31)+1;
+  return new Date(year, month-1, day);
+}
+
+function polishHolidaySet(year, month) {
+  const dates = new Set();
+  const add = date => {
+    if (date.getMonth() === month-1) dates.add(date.getDate());
+  };
+
+  [[1,1],[1,6],[5,1],[5,3],[8,15],[11,1],[11,11],
+   [12,24],[12,25],[12,26]].forEach(([m,d]) => {
+    if (m === month && (m !== 12 || d !== 24 || year >= 2025)) dates.add(d);
+  });
+
+  const easter = easterDate(year);
+  [1,49,60].forEach(offset => {
+    const date = new Date(easter);
+    date.setDate(date.getDate()+offset);
+    add(date);
+  });
+  return dates;
+}
+
+function isPolishHoliday(year, month, day) {
+  return polishHolidaySet(year, month).has(day);
+}
+
+document.getElementById('detectSchedule').addEventListener('click', () => {
+  const status = document.getElementById('imageDetectStatus');
+  const monthValue = document.getElementById('calMonth').value;
+  const until = document.getElementById('firstShiftUntil').value;
+
+  if (!loadedImage || !imageSelection) {
+    status.textContent = 'Najpierw wczytaj zdjęcie i zaznacz obszar komórek dat.';
+    return;
+  }
+  if (!monthValue) {
+    status.textContent = 'Wybierz miesiąc grafiku.';
+    return;
+  }
+  if (!until || until.slice(0,7) !== monthValue) {
+    status.textContent = 'Ustaw datę końcową pierwszego rodzaju zmiany w tym samym miesiącu.';
+    return;
+  }
+
+  const [year, month] = monthValue.split('-').map(Number);
+  const cutoff = Number(until.slice(8,10));
+  const firstType = document.getElementById('firstShiftType').value;
+  const breakMinutes = Math.max(0, Number(document.getElementById('patternBreak').value) || 0);
+  const rows = Number(document.getElementById('imageRows').value);
+
+  const x = Math.min(imageSelection.x1, imageSelection.x2);
+  const y = Math.min(imageSelection.y1, imageSelection.y2);
+  const width = Math.abs(imageSelection.x2-imageSelection.x1);
+  const height = Math.abs(imageSelection.y2-imageSelection.y1);
+
+  if (width < 100 || height < 100) {
+    status.textContent = 'Zaznacz większy obszar obejmujący całą siatkę dat.';
+    return;
+  }
+
+  const cellWidth = width / 7;
+  const cellHeight = height / rows;
+  const firstWeekday = new Date(year, month-1, 1).getDay(); // Amazon: niedziela jako pierwsza
+  const daysInMonth = new Date(year, month, 0).getDate();
+
+  let detected = [];
+  let debugCells = [];
+
+  for (let index = 0; index < rows*7; index++) {
+    const row = Math.floor(index/7);
+    const col = index%7;
+    const day = index - firstWeekday + 1;
+    if (day < 1 || day > daysInMonth) continue;
+
+    const left = Math.floor(x + col*cellWidth + cellWidth*.18);
+    const top = Math.floor(y + row*cellHeight + cellHeight*.18);
+    const right = Math.floor(x + (col+1)*cellWidth - cellWidth*.18);
+    const bottom = Math.floor(y + (row+1)*cellHeight - cellHeight*.18);
+
+    const pixels = sourceImageContext.getImageData(
+      left, top, Math.max(1,right-left), Math.max(1,bottom-top)
+    ).data;
+
+    let blue = 0, sampled = 0;
+    for (let p=0; p<pixels.length; p+=16) {
+      const r=pixels[p], g=pixels[p+1], b=pixels[p+2];
+      if (b > r+12 && g > r+5 && b > 130 && r > 100) blue++;
+      sampled++;
+    }
+
+    const ratio = sampled ? blue/sampled : 0;
+    debugCells.push({day,ratio});
+    if (ratio > 0.12) detected.push(day);
+  }
+
+  const prefix = monthValue + '-';
+  Object.keys(schedule).forEach(key => {
+    if (key.startsWith(prefix)) delete schedule[key];
+  });
+
+  detected.forEach(day => {
+    const type = day <= cutoff
+      ? firstType
+      : (firstType === 'night' ? 'day' : 'night');
+    const shift = shiftDetails(type, breakMinutes);
+    schedule[dateKey(year,month,day)] = shift;
+  });
+
+  renderCalendar();
+
+  const holidays = [...polishHolidaySet(year,month)].sort((a,b)=>a-b);
+  status.textContent =
+    'Wykryto zaplanowane dni: ' + (detected.length ? detected.join(', ') : 'brak') +
+    '. Pozostałe dni w miesiącu nie zostały dodane jako zmiany.' +
+    (holidays.length ? ' Święta ustawowe w tym miesiącu: ' + holidays.join(', ') + '.' : '') +
+    ' Sprawdź wynik — wykrywanie koloru może wymagać poprawnego zaznaczenia siatki.';
+});
+</script>
+
 </body>
 </html>
