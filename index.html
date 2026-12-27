@@ -120,6 +120,39 @@ details[open]{
 }
 details h3{font-size:.95rem;margin:18px 0 6px}
 details h3:first-of-type{margin-top:8px}
+/* Wynik po prawej stronie na dużych ekranach */
+.result{
+  position:sticky;
+  top:12px;
+  align-self:start;
+}
+
+/* Wygodny układ na telefonie */
+@media(max-width:850px){
+  .grid{
+    display:flex;
+    flex-direction:column;
+  }
+
+  .grid > .result{
+    order:-1;
+    position:static;
+    width:100%;
+  }
+
+  #calculateButton{
+    position:fixed;
+    left:12px;
+    bottom:12px;
+    width:calc(100% - 24px);
+    z-index:50;
+    box-shadow:0 4px 16px #0004;
+  }
+
+  body{
+    padding-bottom:80px;
+  }
+}
 
 </style>
 </head>
@@ -333,9 +366,16 @@ details h3:first-of-type{margin-top:8px}
   <label for="bonus">Wartość premii</label>
   <input id="bonus" type="number" value="0" min="0" step="0.01">
 </details>
+<input id="nightMinWage" type="hidden" value="0">
+<div id="minimumWageStatus" hidden></div>
+<input id="nightBonus" type="hidden" value="0">
+
+<button id="calculateButton" class="primary" type="button">Wylicz wypłatę</button>
+<div id="warning" class="warn"></div>
+</section>
 
 
-<section class="card">
+<section class="card result">
   <h2>Wynik</h2>
   <div class="resultValue">
     <span>Szacunkowa wypłata netto</span>
@@ -942,18 +982,15 @@ function getWorkStats() {
       if (end <= start) end += 1440;
 
       const totalMinutes = end - start;
-      const breakMinutes = Math.min(
-        Number(shift.breakMinutes) || 0,
-        totalMinutes
-      );
+      const breakMinutes = Math.min(Number(shift.breakMinutes) || 0, totalMinutes);
       const paidMinutes = Math.max(0, totalMinutes - breakMinutes);
 
-hours += paidMinutes / 60;
-shifts++;
-if (shift.type === 'night') nightShifts++;
+      hours += paidMinutes / 60;
+      shifts++;
 
-const nightMinutes = getNightMinutes(start, end);
+      if (shift.type === 'night') nightShifts++;
 
+      const nightMinutes = getNightMinutes(start, end);
       if (totalMinutes > 0) {
         nightHours += nightMinutes * paidMinutes / totalMinutes / 60;
       }
@@ -962,18 +999,19 @@ const nightMinutes = getNightMinutes(start, end);
     return { hours, nightHours, shifts, nightShifts };
   }
 
+  if (mode === 'hours') {
+    const days = num('workDays');
     return {
       hours: days * num('hpd'),
       nightHours: 0,
       shifts: days,
       nightShifts: 0
     };
-
-
   }
 
   const [sh, sm] = $('startTime').value.split(':').map(Number);
   const [eh, em] = $('endTime').value.split(':').map(Number);
+
   const start = sh * 60 + sm;
   let end = eh * 60 + em;
   if (end <= start) end += 1440;
@@ -990,10 +1028,9 @@ const nightMinutes = getNightMinutes(start, end);
   nightHours = totalMinutes > 0
     ? nightMinutes * paidMinutes / totalMinutes / 60 * days
     : 0;
-  const nightShifts = nightMinutes > 0 ? days : 0;
+  nightShifts = nightMinutes > 0 ? days : 0;
 
-return { hours, nightHours, shifts: days, nightShifts };
-
+  return { hours, nightHours, shifts: days, nightShifts };
 }
 
 // Ustawowy wymiar do szacowania dodatku nocnego.
@@ -1030,6 +1067,8 @@ function calculatePay() {
   const forceHours = num('forceHours');
   const sickDays = num('sickDays');
   const sickWorkDays = num('sickWorkDays');
+  const sickRate = Number($('sickRate').value) || 0.8;
+
   
   const paidLeaveNight = Math.min(num('paidLeaveNight'), paidLeave);
   const unpaidLeaveNight = Math.min(num('unpaidLeaveNight'), unpaidLeave);
