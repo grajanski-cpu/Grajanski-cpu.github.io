@@ -398,7 +398,11 @@ function renderCalendar() {
     const isSelected = selectedDates.has(key);
     let classes = 'cell';
     let label = '';
-    if (isPolishHoliday(year, month, day)) classes += ' holiday';
+    if (typeof isPolishHoliday === 'function' &&
+        isPolishHoliday(year, month, day)) {
+      classes += ' holiday';
+    }
+
   
 
     if (shift) {
@@ -664,14 +668,19 @@ function getWorkStats() {
       shifts++;
 
       // Pora nocna przyjęta do szacunku: 22:00–06:00.
-      let overlap = 0;
-      [-1440, 0, 1440].forEach(offset => {
-        overlap += Math.max(0, Math.min(end, 360 + offset) - Math.max(start, 0 + offset));
-        overlap += Math.max(0, Math.min(end, 1800 + offset) - Math.max(start, 1320 + offset));
+let overlap = 0;
 
-      // Nie znamy położenia przerwy, więc szacujemy jej proporcjonalne odjęcie.
-      if (total > 0) overlap *= paid / total;
-      nightHours += Math.max(0, overlap / 60);
+[-1440, 0].forEach(offset => {
+  overlap += Math.max(
+    0,
+    Math.min(end, 1800 + offset) - Math.max(start, 1320 + offset)
+  );
+});
+
+// Przerwa jest odejmowana proporcjonalnie, bo nie znamy jej godziny.
+if (total > 0) overlap *= paid / total;
+nightHours += Math.max(0, overlap / 60);
+
     });
 
     return { hours, nightHours, shifts };
