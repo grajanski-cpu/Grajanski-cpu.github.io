@@ -63,8 +63,17 @@ td:last-child{text-align:right;white-space:nowrap}
 @media(max-width:850px){
   .grid{display:flex;flex-direction:column}
   .grid>.result{order:-1;position:static;width:100%}
-  #calculateButton{position:fixed;left:12px;bottom:12px;width:calc(100% - 24px);z-index:50;box-shadow:0 4px 16px #0004}
-  body{padding-bottom:80px}
+#calculateButton{
+  position:sticky;
+  bottom:10px;
+  z-index:50;
+  width:100%;
+  box-shadow:0 4px 16px #0004;
+}
+
+/* Miejsce na końcu strony, żeby ostatnie pole nie było przy krawędzi */
+body{padding-bottom:24px}
+
 }
 @media(max-width:600px){body{padding:10px}.card{padding:14px}.row{gap:8px}.resultValue strong{font-size:1.8rem}}
 </style>
