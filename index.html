@@ -710,39 +710,54 @@ $('detectSchedule').addEventListener('click', () => {
     const darkRatio = samples ? solidBluePixels / samples : 0;
 
     if (blueRatio > 0.08) detected.push(day);
-    if (darkRatio > 0.35) darkBlueDays.push(day);
+    if (darkRatio > 0.60) darkBlueDays.push(day);
+
   }
 
-  let removedDays = [];
+let removedDays = [];
 
-  // Przy zaznaczonej opcji usuń ostatnią datę każdej ciągłej
-  // serii ciemnoniebieskich dni. Jasnoniebieskie kreskowanie zostaje.
-  if ($('dropLastNightDate').checked && firstType === 'night') {
-    const darkDays = [...new Set(darkBlueDays)].sort((a, b) => a - b);
-    let run = [];
+if ($('dropLastNightDate').checked) {
+  // Sprawdź każdą datę według rodzaju zmiany przypisanego jej przez cutoff.
+  // Dzięki temu działa także przy dniówkach na początku miesiąca,
+  // a nockach w drugiej części.
+  const nightDarkDays = [...new Set(darkBlueDays)]
+    .filter(day => {
+      const assignedType = day <= cutoff
+        ? firstType
+        : (firstType === 'night' ? 'day' : 'night');
 
-    function finishDarkRun() {
-      if (run.length >= 2) {
-        const lastDay = run[run.length - 1];
-        const position = detected.indexOf(lastDay);
+      return assignedType === 'night';
+    })
+    .sort((a, b) => a - b);
 
-        if (position !== -1) {
-          detected.splice(position, 1);
-          removedDays.push(lastDay);
-        }
+  let run = [];
+
+  function finishNightRun() {
+    // Pomijamy końcową datę serii co najmniej dwóch kolejnych
+    // ciemnoniebieskich dni nocnego zakresu.
+    if (run.length >= 2) {
+      const lastDay = run[run.length - 1];
+      const position = detected.indexOf(lastDay);
+
+      if (position !== -1) {
+        detected.splice(position, 1);
+        removedDays.push(lastDay);
       }
-      run = [];
     }
 
-    darkDays.forEach(day => {
-      if (run.length && day !== run[run.length - 1] + 1) {
-        finishDarkRun();
-      }
-      run.push(day);
-    });
-
-    finishDarkRun();
+    run = [];
   }
+
+  nightDarkDays.forEach(day => {
+    if (run.length && day !== run[run.length - 1] + 1) {
+      finishNightRun();
+    }
+    run.push(day);
+  });
+
+  finishNightRun();
+}
+
 
   // Usuń stare zmiany tego miesiąca i zapisz wyłącznie wynik obecnego odczytu.
   const prefix = monthValue + '-';
