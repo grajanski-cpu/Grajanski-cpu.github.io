@@ -919,11 +919,20 @@ $('detectSchedule').addEventListener('click', () => {
   const firstWeekday=new Date(year,month-1,1).getDay(); // kalendarz Amazon zaczyna się od niedzieli
   const daysInMonth=new Date(year,month,0).getDate();
   const detected=[];
+const chosenWeekdays = [
+  ...document.querySelectorAll('#weekdayChoices input:checked')
+].map(input => Number(input.value));
+
 
   for (let index=0; index<rows*7; index++) {
     const row=Math.floor(index/7), col=index%7;
-    const day=index-firstWeekday+1;
-    if (day<1 || day>daysInMonth) continue;
+const day=index-firstWeekday+1;
+if (day<1 || day>daysInMonth) continue;
+
+// Jeśli wybrano dni tygodnia, wykrywaj tylko te dni jako początki zmian.
+const weekday = new Date(Date.UTC(year, month-1, day)).getUTCDay();
+if (chosenWeekdays.length && !chosenWeekdays.includes(weekday)) continue;
+
 
     const left=Math.floor(x+col*cellWidth+cellWidth*.18);
     const top=Math.floor(y+row*cellHeight+cellHeight*.18);
