@@ -285,15 +285,22 @@ details h3:first-of-type{margin-top:8px}
     <div>
       <label for="paidLeave">Urlop wypoczynkowy (dni)</label>
       <input id="paidLeave" type="number" value="0" min="0">
+      <label for="paidLeaveNight">Z tych dni urlopu — na nockach</label>
+      <input id="paidLeaveNight" type="number" value="0" min="0">
     </div>
     <div>
       <label for="unpaidLeave">Urlop bezpłatny (dni)</label>
       <input id="unpaidLeave" type="number" value="0" min="0">
+      <label for="unpaidLeaveNight">Z tych dni urlopu bezpłatnego — na nockach</label>
+      <input id="unpaidLeaveNight" type="number" value="0" min="0">
     </div>
   </div>
 
   <label for="forceHours">Siła wyższa — wykorzystane godziny</label>
   <input id="forceHours" type="number" value="0" min="0" step="0.5">
+  <label for="forceNightHours">Z godzin siły wyższej — przypadające na nocki</label>
+  <input id="forceNightHours" type="number" value="0" min="0" step="0.5">
+
   <div class="hint">Wpisz 0, jeśli nie korzystałeś z tego zwolnienia.</div>
 
   <h3>L4</h3>
@@ -305,6 +312,8 @@ details h3:first-of-type{margin-top:8px}
     <div>
       <label for="sickWorkDays">W tym dni robocze</label>
       <input id="sickWorkDays" type="number" value="0" min="0">
+      <label for="sickNightDays">Z dni roboczych L4 — na nockach</label>
+      <input id="sickNightDays" type="number" value="0" min="0">
     </div>
   </div>
 
@@ -915,6 +924,7 @@ function getWorkStats() {
   let hours = 0;
   let nightHours = 0;
   let shifts = 0;
+  let nightShifts = 0;
   const mode = $('timeMode').value;
 
   if (mode === 'calendar') {
@@ -938,27 +948,28 @@ function getWorkStats() {
       );
       const paidMinutes = Math.max(0, totalMinutes - breakMinutes);
 
-      hours += paidMinutes / 60;
-      shifts++;
+hours += paidMinutes / 60;
+shifts++;
+if (shift.type === 'night') nightShifts++;
 
-      // Szacunek: przerwa odejmowana proporcjonalnie,
-      // bo kalkulator nie zna jej konkretnej pory.
-      const nightMinutes = getNightMinutes(start, end);
+const nightMinutes = getNightMinutes(start, end);
+
       if (totalMinutes > 0) {
         nightHours += nightMinutes * paidMinutes / totalMinutes / 60;
       }
     });
 
-    return { hours, nightHours, shifts };
+    return { hours, nightHours, shifts, nightShifts };
   }
 
-  if (mode === 'hours') {
-    const days = num('workDays');
     return {
       hours: days * num('hpd'),
       nightHours: 0,
-      shifts: days
+      shifts: days,
+      nightShifts: 0
     };
+
+
   }
 
   const [sh, sm] = $('startTime').value.split(':').map(Number);
@@ -979,8 +990,10 @@ function getWorkStats() {
   nightHours = totalMinutes > 0
     ? nightMinutes * paidMinutes / totalMinutes / 60 * days
     : 0;
+  const nightShifts = nightMinutes > 0 ? days : 0;
 
-  return { hours, nightHours, shifts: days };
+return { hours, nightHours, shifts: days, nightShifts };
+
 }
 
 // Ustawowy wymiar do szacowania dodatku nocnego.
@@ -1017,7 +1030,11 @@ function calculatePay() {
   const forceHours = num('forceHours');
   const sickDays = num('sickDays');
   const sickWorkDays = num('sickWorkDays');
-  const sickRate = Number($('sickRate').value) || 0.8;
+  
+  const paidLeaveNight = Math.min(num('paidLeaveNight'), paidLeave);
+  const unpaidLeaveNight = Math.min(num('unpaidLeaveNight'), unpaidLeave);
+  const sickNightDays = Math.min(num('sickNightDays'), sickWorkDays);
+  const forceNightHours = Math.min(num('forceNightHours'), forceHours);
 
   const rows = [];
   let wage = 0;
@@ -1081,13 +1098,29 @@ function calculatePay() {
   const nightRate = minimumWage > 0 && normHours > 0
     ? minimumWage / normHours * 0.20
     : 0;
-  const nightPay = stats.nightHours * nightRate;
+  const averageNightHoursPerShift = stats.nightShifts > 0
+    ? stats.nightHours / stats.nightShifts
+    : 0;
+  
+  const absentNightDays =
+    paidLeaveNight + unpaidLeaveNight + sickNightDays;
+  
+  const reducedNightHours = Math.max(
+    0,
+    stats.nightHours
+      - Math.min(absentNightDays, stats.nightShifts) * averageNightHoursPerShift
+      - forceNightHours
+  );
+  
+  const nightPay = reducedNightHours * nightRate;
+
 
   $('nightBonus').value = nightPay.toFixed(2);
 
   if (nightPay > 0) {
     rows.push([
-      'Dodatek nocny — ' + stats.nightHours.toFixed(2) + ' h',
+    'Dodatek nocny — ' + reducedNightHours.toFixed(2) + ' h',
+
       nightPay
     ]);
   }
