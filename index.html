@@ -242,7 +242,11 @@ td:last-child{text-align:right;white-space:nowrap}
 <details>
   <summary>🤒 L4</summary>
   <div class="row">
-    <div><label for="sickDays">Dni L4 (kalendarzowe)</label><input id="sickDays" type="number" value="0" min="0"></div>
+    <div><label for="sickDays">Dni L4 (kalendarzowe)</label><input id="sickDays" type="number" value="0" min="0">
+    <label for="sickWorkDays">W tym dni robocze L4</label>
+    <input id="sickWorkDays" type="number" value="0" min="0">
+
+    </div>
     <div><label for="sickRate">Wysokość chorobowego</label>
       <select id="sickRate">
         <option value="0.8">80%</option>
@@ -703,87 +707,150 @@ let night = 0;
 }
 
 function calculatePay() {
-  const rate = num('rate');
   const hourly = $('rateType').value === 'hourly';
+  const rate = num('rate');
   const stats = getWorkStats();
-  const baseHours = stats.hours;
-  const workDays = stats.shifts;
-  const hpd = workDays ? baseHours / workDays : 0;
 
-  let regularPay = hourly ? rate * baseHours : rate;
+  const workDays = stats.shifts;
+  const hpd = workDays > 0 ? stats.hours / workDays : num('hpd');
+  const normHours = workDays * hpd;
+  const fullMonth = hourly ? rate * normHours : rate;
+
   const paidLeave = num('paidLeave');
   const unpaidLeave = num('unpaidLeave');
   const forceHours = num('forceHours');
   const sickDays = num('sickDays');
+  const sickWorkDays = Math.min(
+    workDays,
+    num('sickWorkDays')
+  );
+  const sickRate = Number($('sickRate').value) || 0.8;
+  const rows = [];
+  let wage = 0;
 
-  if (hourly) {
-    regularPay += paidLeave * hpd * rate;
-    regularPay -= unpaidLeave * hpd * rate;
-    regularPay -= forceHours * rate * 0.5;
-  } else if (workDays > 0) {
-    regularPay -= rate / workDays * unpaidLeave;
-    regularPay -= rate / Math.max(1, workDays * hpd) * forceHours * 0.5;
-    regularPay -= rate / 30 * sickDays;
+  if (!hourly) {
+    const sickDeduction = Math.min(rate, rate / 30 * sickDays);
+    const unpaidDeduction = normHours > 0
+      ? rate / normHours * unpaidLeave * hpd
+      : 0;
+    const forceDeduction = normHours > 0
+      ? rate / normHours * forceHours * 0.5
+      : 0;
+
+    wage = Math.max(
+      0,
+      rate - sickDeduction - unpaidDeduction - forceDeduction
+    );
+
+    rows.push(['Pensja zasadnicza', rate]);
+    if (sickDeduction > 0) rows.push(['Potrącenie za L4', -sickDeduction]);
+    if (unpaidDeduction > 0) rows.push(['Urlop bezpłatny', -unpaidDeduction]);
+    if (forceDeduction > 0) rows.push(['Siła wyższa — pomniejszenie', -forceDeduction]);
+  } else {
+    const workedDays = Math.max(
+      0,
+      workDays - paidLeave - unpaidLeave - sickWorkDays
+    );
+    const workHours = Math.max(0, workedDays * hpd - forceHours);
+    const workPay = workHours * rate;
+    const leavePay = paidLeave * hpd * rate;
+    const forcePay = forceHours * rate * 0.5;
+
+    wage = workPay + leavePay + forcePay;
+
+    rows.push(['Wynagrodzenie za przepracowane godziny', workPay]);
+    if (leavePay > 0) rows.push(['Urlop wypoczynkowy', leavePay]);
+    if (forcePay > 0) rows.push(['Siła wyższa — 50%', forcePay]);
   }
 
-  regularPay = Math.max(0, regularPay);
-
-  // Dodatek nocny: uproszczone oszacowanie 20% stawki godzinowej z płacy minimalnej.
-  const normHours = getMonthWorkdayHours();
+  // Płaca minimalna wpisana w polu nightMinWage.
+  // Dodatek: minimum 20% stawki godzinowej liczonej od płacy minimalnej.
   const minimumWage = num('nightMinWage');
-  const nightHourlyRate = normHours > 0 && minimumWage > 0
-    ? minimumWage / normHours * 0.20
+  const nightNormHours = getMonthWorkdayHours();
+  const nightRate = nightNormHours > 0 && minimumWage > 0
+    ? minimumWage / nightNormHours * 0.20
     : 0;
-  const nightPay = stats.nightHours * nightHourlyRate;
+  const nightPay = stats.nightHours * nightRate;
 
-  // Chorobowe — uproszczone oszacowanie; rzeczywistą podstawę ustala się odrębnie.
-  const sickRate = Number($('sickRate').value) || 0.8;
-  const sickPay = sickDays > 0
-    ? (hourly ? rate * hpd : rate) * 0.8629 / 30 * sickRate * sickDays
-    : 0;
+  if (nightPay > 0) {
+    rows.push([
+      'Dodatek nocny — ' + stats.nightHours.toFixed(2) + ' h',
+      nightPay
+    ]);
+  }
+  wage += nightPay;
 
   const bonus = num('bonus');
-  const grossForContributions = Math.max(0, regularPay + nightPay + bonus);
-  const gross = grossForContributions + sickPay;
+  if (bonus > 0) {
+    rows.push(['Premia', bonus]);
+    wage += bonus;
+  }
 
-  const pension = grossForContributions * 0.0976;
-  const disability = grossForContributions * 0.015;
-  const sickness = grossForContributions * 0.0245;
-  const zus = pension + disability + sickness;
-  const health = Math.max(0, grossForContributions - zus) * 0.09;
+  // Podstawa L4 jest tu przybliżona, tak jak w przekazanym przykładzie.
+  const sickPay = sickDays > 0
+    ? fullMonth * 0.8629 / 30 * sickRate * sickDays
+    : 0;
+
+  if (sickPay > 0) {
+    rows.push(['Wynagrodzenie chorobowe — szacunek', sickPay]);
+  }
+
+  const gross = wage + sickPay;
+  const pension = wage * 0.0976;
+  const disability = wage * 0.015;
+  const sicknessInsurance = wage * 0.0245;
+  const zus = pension + disability + sicknessInsurance;
+  const health = Math.max(0, gross - zus) * 0.09;
 
   const kup = $('commute').checked ? 300 : 250;
   let tax = 0;
+  let taxBase = 0;
+
   if (!$('under26').checked) {
-    const taxBase = Math.max(0, Math.floor(gross - zus - kup));
-    tax = Math.max(0, Math.round(taxBase * 0.12 - ($('pit2').checked ? 300 : 0)));
+    taxBase = Math.max(0, Math.round(gross - zus - kup));
+    tax = Math.max(
+      0,
+      Math.round(taxBase * 0.12 - ($('pit2').checked ? 300 : 0))
+    );
   }
 
   const net = Math.max(0, gross - zus - health - tax);
-  const rows = [
-    ['Wynagrodzenie zasadnicze', regularPay],
-    ['Dodatek nocny — szacunek, ' + stats.nightHours.toFixed(2) + ' h', nightPay],
-    ['Premia', bonus],
-    ['Wynagrodzenie chorobowe — szacunek', sickPay],
-    ['Razem brutto', gross],
-    ['Składki społeczne pracownika', -zus],
-    ['Składka zdrowotna — szacunek', -health],
-    ['Zaliczka PIT — szacunek', -tax],
-    ['Szacunkowo netto', net]
-  ];
+  const tableRow = (label, value, bold = false) =>
+    '<tr' + (bold ? ' style="font-weight:700"' : '') + '><td>' +
+    label + '</td><td>' + money(value) + '</td></tr>';
+
+  let table = '<tbody>';
+  table += tableRow('Składniki wynagrodzenia', 0, true);
+
+  rows.forEach(row => {
+    table += tableRow(row[0], row[1]);
+  });
+
+  table += tableRow('Razem brutto', gross, true);
+  table += tableRow('Emerytalna 9,76%', -pension);
+  table += tableRow('Rentowa 1,5%', -disability);
+  table += tableRow('Chorobowa 2,45%', -sicknessInsurance);
+  table += tableRow('Zdrowotna 9%', -health);
+  table += tableRow(
+    $('under26').checked
+      ? 'PIT — zwolnienie dla osoby poniżej 26 lat'
+      : 'Zaliczka PIT — podstawa ' + taxBase + ' zł',
+    -tax
+  );
+  table += tableRow('Szacunkowo netto', net, true);
+  table += '</tbody>';
 
   $('netResult').textContent = money(net);
-  $('resultTable').innerHTML = '<tbody>' + rows.map((row, index) =>
-    '<tr' + (index === 4 || index === 8 ? ' style="font-weight:700"' : '') +
-    '><td>' + row[0] + '</td><td>' + money(row[1]) + '</td></tr>'
-  ).join('') + '</tbody>';
+  $('resultTable').innerHTML = table;
 
   const warnings = [];
-  if (stats.shifts === 0) warnings.push('Nie dodano zmian do wybranego miesiąca.');
+  if (workDays === 0) warnings.push('Nie ma zmian w wybranym miesiącu.');
   if (stats.nightHours > 0 && minimumWage === 0) {
-    warnings.push('Wpisz płacę minimalną z wybranego roku, aby oszacować dodatek nocny.');
+    warnings.push('Wpisz płacę minimalną w polu dodatku nocnego.');
   }
-  if (forceHours > 16) warnings.push('Sprawdź limit godzin zwolnienia z powodu siły wyższej dla swojego wymiaru etatu.');
+  if (sickWorkDays > sickDays) {
+    warnings.push('Robocze dni L4 nie mogą być większe niż kalendarzowe dni L4.');
+  }
 
   $('warning').style.display = warnings.length ? 'block' : 'none';
   $('warning').textContent = warnings.join(' ');
@@ -791,6 +858,7 @@ function calculatePay() {
   if (gross > 0 && net < 3000) $('hungerModal').classList.add('show');
   else if (net > 5000) $('richModal').classList.add('show');
 }
+
 
 $('calculateButton').addEventListener('click', calculatePay);
 
