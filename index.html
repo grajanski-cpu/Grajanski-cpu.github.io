@@ -653,10 +653,14 @@ $('addSelectedDays').addEventListener('click', () => {
     return;
   }
 
-const onlyChosenWeekdays = $('filterWeekdays').checked;
 const chosenWeekdays = [
   ...document.querySelectorAll('#weekdayChoices input:checked')
 ].map(input => Number(input.value));
+
+// Zaznaczone dni tygodnia automatycznie ograniczają dodawany zakres.
+const onlyChosenWeekdays =
+  $('filterWeekdays').checked || chosenWeekdays.length > 0;
+
 
 if (onlyChosenWeekdays && chosenWeekdays.length === 0) {
   $('calendarStatus').textContent =
