@@ -961,21 +961,6 @@ if (solidBlue || paleBlue) blue++
   }
 let skippedLastNightDate = false;
 
-if (
-  $('dropLastNightDate').checked &&
-  firstType === 'night' &&
-  cutoff < daysInMonth
-) {
-  // Pomija dzień po ostatniej nocce, jeśli wykrywacz zaznaczył go
-  // jako osobny dzień pracy — np. piątkowe odbicie po czwartkowej nocce.
-  const punchOutDate = cutoff + 1;
-  const index = detected.indexOf(punchOutDate);
-
-  if (index !== -1) {
-    detected.splice(index, 1);
-    skippedLastNightDate = true;
-  }
-}
 
 
 
@@ -985,12 +970,41 @@ if (
   });
   
 
-  detected.forEach(day => {
-    const type=day<=cutoff
-      ? firstType
-      : (firstType==='night'?'day':'night');
-    schedule[dateKey(year,month,day)]=shiftDetails(type,breakMinutes);
-  });
+const selectedWeekdays = [
+  ...document.querySelectorAll('#weekdayChoices input:checked')
+].map(input => Number(input.value));
+
+detected.forEach(day => {
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+
+  // Jeśli zaznaczono dni tygodnia, zapisuj wyłącznie zmiany
+  // rozpoczynające się w zaznaczone dni.
+  if (
+    selectedWeekdays.length > 0 &&
+    !selectedWeekdays.includes(weekday)
+  ) {
+    return;
+  }
+
+  // Pomijamy dzień po ostatniej nocce, jeśli checkbox jest zaznaczony.
+  // Nocka czwartkowa kończąca się w piątek pozostaje wpisem czwartkowym.
+  if (
+    $('dropLastNightDate').checked &&
+    firstType === 'night' &&
+    day === cutoff + 1
+  ) {
+    skippedLastNightDate = true;
+    return;
+  }
+
+  const type = day <= cutoff
+    ? firstType
+    : (firstType === 'night' ? 'day' : 'night');
+
+  schedule[dateKey(year, month, day)] =
+    shiftDetails(type, breakMinutes);
+});
+
 
   renderCalendar();
   const holidays=[...polishHolidaySet(year,month)].sort((a,b)=>a-b);
